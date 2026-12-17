@@ -66,7 +66,7 @@ export const AIVaultLayer: React.FC = () => {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="flex items-center gap-2 text-lg font-bold tracking-tight text-slate-900">
-              <KeyRound className="h-5 w-5 text-indigo-600" /> Multi-AI Free-Tier Failover Vault
+              <KeyRound className="h-5 w-5 text-teal-600" /> Multi-AI Free-Tier Failover Vault
             </h2>
             <p className="mt-1 text-xs text-slate-500">
               Configure multiple free-tier AI API keys in priority order. When Slot #1 hits rate limits (429), exhausts quota (402), or times out (&gt;16s), the router places it in cooldown and automatically promotes Slot #2, #3, #4.
@@ -133,11 +133,11 @@ export const AIVaultLayer: React.FC = () => {
             <div key={slot.id} className="studio-card p-4">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-lg bg-indigo-50 px-2.5 py-1 font-mono-tech text-xs font-bold text-indigo-700">
+                  <span className="rounded-lg bg-teal-50 px-2.5 py-1 font-mono-tech text-xs font-bold text-teal-700">
                     #{idx + 1}
                   </span>
                   <input
-                    className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-bold text-slate-900 focus:border-indigo-500 focus:outline-none"
+                    className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-bold text-slate-900 focus:border-teal-500 focus:outline-none"
                     value={slot.label}
                     onChange={(e) => updateAISlot(slot.id, { label: e.target.value })}
                   />
@@ -162,7 +162,7 @@ export const AIVaultLayer: React.FC = () => {
                       type="checkbox"
                       checked={slot.enabled}
                       onChange={(e) => updateAISlot(slot.id, { enabled: e.target.checked })}
-                      className="accent-indigo-600"
+                      className="accent-teal-600"
                     />
                     Enabled
                   </label>
@@ -186,7 +186,7 @@ export const AIVaultLayer: React.FC = () => {
                     type="button"
                     disabled={testingId === slot.id || (preset?.requiresKey && !slot.apiKey.trim())}
                     onClick={() => handleTest(slot.id)}
-                    className="studio-btn bg-indigo-600 px-3 py-1.5 text-[11px] text-white hover:bg-indigo-700"
+                    className="studio-btn bg-teal-700 px-3 py-1.5 text-[11px] text-white hover:bg-teal-800"
                   >
                     <Zap className="h-3 w-3" /> {testingId === slot.id ? 'Testing...' : 'Test'}
                   </button>
@@ -222,7 +222,7 @@ export const AIVaultLayer: React.FC = () => {
                   <label className="mb-1 flex items-center justify-between text-[11px] font-bold uppercase text-slate-500">
                     <span>Free-Tier API Key</span>
                     {preset && (
-                      <a href={preset.freeTierUrl} target="_blank" rel="noreferrer" className="text-indigo-600 hover:underline">
+                      <a href={preset.freeTierUrl} target="_blank" rel="noreferrer" className="text-teal-700 hover:underline">
                         Get Key <ExternalLink className="inline h-2.5 w-2.5" />
                       </a>
                     )}
@@ -273,7 +273,7 @@ export const AIVaultLayer: React.FC = () => {
 
       <div className="studio-card p-5">
         <h3 className="mb-2.5 flex items-center gap-1.5 border-b border-slate-100 pb-2 text-xs font-bold uppercase tracking-wider text-slate-700">
-          <Activity className="h-4 w-4 text-indigo-600" /> AI Router &amp; Failover Telemetry Log
+          <Activity className="h-4 w-4 text-teal-600" /> AI Router &amp; Failover Telemetry Log
         </h3>
         {telemetry.length === 0 ? (
           <p className="text-xs text-slate-500">

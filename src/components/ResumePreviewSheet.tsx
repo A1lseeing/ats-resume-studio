@@ -379,7 +379,7 @@ export const ResumePreviewSheet: React.FC<ResumePreviewSheetProps> = ({ resume, 
           <div className={isBordered ? 'border-[3px] border-black p-5 min-h-full' : ''}>
             <header className="mb-6 border-b-2 pb-3" style={{ borderColor: accent }}>
               <h1 className="text-[1.9em] font-extrabold tracking-tight" style={{ color: accent }}>
-                {personal.fullName || 'Your Name'}
+                {personal.fullName || 'XXX'}
               </h1>
               {personal.targetRole && (
                 <div className="mt-0.5 text-[1.05em] font-semibold text-neutral-700">{personal.targetRole}</div>
@@ -453,7 +453,7 @@ export const ResumePreviewSheet: React.FC<ResumePreviewSheetProps> = ({ resume, 
         >
           <div className="min-w-0 flex-1">
             <h1 className="text-[1.95em] font-extrabold leading-tight tracking-tight" style={{ color: accent }}>
-              {personal.fullName || 'Your Name'}
+              {personal.fullName || 'XXX'}
             </h1>
             {personal.targetRole && (
               <div className="mt-0.5 text-[1.08em] font-semibold text-neutral-700">{personal.targetRole}</div>

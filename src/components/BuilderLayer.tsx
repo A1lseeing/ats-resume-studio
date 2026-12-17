@@ -18,6 +18,7 @@ import {
   Plus,
   Printer,
   Redo2,
+  RotateCcw,
   Save,
   Sparkles,
   Trash2,
@@ -25,7 +26,7 @@ import {
   Upload,
   User,
 } from 'lucide-react';
-import { RESUME_PRESETS } from '../data/presets';
+import { EMPTY_RESUME, RESUME_PRESETS } from '../data/presets';
 import { TEMPLATE_CATALOG } from '../data/templates';
 import { draftCoverLetterWithAI, improveSingleBulletWithAI } from '../lib/aiTailor';
 import { computeResumeDensity } from '../lib/atsEngine';
@@ -37,7 +38,7 @@ import { ResumePreviewSheet } from './ResumePreviewSheet';
 
 type EditorTab = 'identity' | 'experience' | 'skills-edu' | 'extras' | 'cover-letter' | 'design';
 
-const ACCENT_SWATCHES = ['#4f46e5', '#1d4ed8', '#0f172a', '#0f4c81', '#059669', '#b45309', '#991b1b', '#7c3aed'];
+const ACCENT_SWATCHES = ['#0f766e', '#0369a1', '#0f172a', '#059669', '#b45309', '#991b1b', '#1e3a8a', '#334155'];
 
 export const BuilderLayer: React.FC = () => {
   const {
@@ -209,9 +210,20 @@ export const BuilderLayer: React.FC = () => {
             </button>
           </div>
 
-          <span className="font-mono-tech rounded-full bg-indigo-50 px-2.5 py-1 text-[11px] font-bold text-indigo-700">
+          <span className="font-mono-tech rounded-full bg-teal-50 px-2.5 py-1 text-[11px] font-bold text-teal-800">
             Density: {density.tier} ({density.itemCount})
           </span>
+          <button
+            type="button"
+            onClick={() => {
+              setFullResume(structuredClone(EMPTY_RESUME));
+              showToast('Reset CV fields to clean XXX / 000 template.');
+            }}
+            title="Reset CV fields to blank XXX / 000"
+            className="studio-btn border border-slate-200 bg-white px-2.5 py-1 text-[11px] text-slate-700 hover:bg-slate-50"
+          >
+            <RotateCcw className="h-3 w-3" /> Reset (XXX)
+          </button>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -273,7 +285,7 @@ export const BuilderLayer: React.FC = () => {
           <button
             type="button"
             onClick={() => window.print()}
-            className="studio-btn btn-sheen bg-indigo-600 px-3.5 py-1.5 text-xs text-white shadow-sm hover:bg-indigo-700"
+            className="studio-btn btn-sheen bg-teal-700 px-3.5 py-1.5 text-xs text-white shadow-sm hover:bg-teal-800"
           >
             <Printer className="h-3.5 w-3.5" /> Export PDF
           </button>
@@ -281,7 +293,7 @@ export const BuilderLayer: React.FC = () => {
       </div>
 
       {statusBanner && (
-        <div className="no-print animate-modal-enter rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2.5 text-xs font-semibold text-indigo-900 shadow-xs">
+        <div className="no-print animate-modal-enter rounded-xl border border-teal-200 bg-teal-50 px-4 py-2.5 text-xs font-semibold text-teal-900 shadow-xs">
           {statusBanner}
         </div>
       )}
@@ -299,7 +311,7 @@ export const BuilderLayer: React.FC = () => {
                   type="button"
                   onClick={() => setTab(t.id)}
                   className={`flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-semibold transition-all ${
-                    active ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+                    active ? 'bg-white text-teal-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
                   {t.icon}
@@ -517,7 +529,7 @@ export const BuilderLayer: React.FC = () => {
                               d.design.showPhoto = e.target.checked;
                             })
                           }
-                          className="accent-indigo-600"
+                          className="accent-teal-600"
                         />
                         Show on CV
                       </label>
@@ -567,7 +579,7 @@ export const BuilderLayer: React.FC = () => {
                               d.design.showSignature = e.target.checked;
                             })
                           }
-                          className="accent-indigo-600"
+                          className="accent-teal-600"
                         />
                         Show on CV
                       </label>
@@ -593,7 +605,7 @@ export const BuilderLayer: React.FC = () => {
                           d.design.showPersonalExtras = e.target.checked;
                         })
                       }
-                      className="accent-indigo-600"
+                      className="accent-teal-600"
                     />
                     Include Regional / Gov Personal Details (Father/Mother Name, DOB, Blood Group, Nationality)
                   </label>
@@ -668,18 +680,18 @@ export const BuilderLayer: React.FC = () => {
                       updateResume((d) => {
                         d.experience.unshift({
                           id: `exp-${Date.now()}`,
-                          company: 'New Organization',
+                          company: 'Organization Name',
                           role: 'Role Title',
                           employmentType: 'Full-Time',
-                          location: 'Remote',
-                          startDate: 'Jan 2025',
+                          location: 'City / Remote',
+                          startDate: 'Start Date',
                           endDate: 'Present',
                           current: true,
-                          bullets: ['Delivered measurable project outcomes using modern tooling.'],
+                          bullets: ['Describe a measurable project outcome or improvement you led.'],
                         });
                       })
                     }
-                    className="studio-btn bg-indigo-600 px-3 py-1.5 text-xs text-white hover:bg-indigo-700"
+                    className="studio-btn bg-teal-700 px-3 py-1.5 text-xs text-white hover:bg-teal-800"
                   >
                     <Plus className="h-3.5 w-3.5" /> Add Experience
                   </button>
@@ -770,7 +782,7 @@ export const BuilderLayer: React.FC = () => {
                               d.experience[idx].current = e.target.checked;
                             })
                           }
-                          className="accent-indigo-600"
+                          className="accent-teal-600"
                         />
                         Current Role
                       </label>
@@ -816,7 +828,7 @@ export const BuilderLayer: React.FC = () => {
                               d.experience[idx].bullets.push('');
                             })
                           }
-                          className="text-xs font-bold text-indigo-600 hover:underline"
+                          className="text-xs font-bold text-teal-700 hover:underline"
                         >
                           + Add Bullet
                         </button>
@@ -1252,7 +1264,7 @@ export const BuilderLayer: React.FC = () => {
                             d.awards.push({ id: `aw-${Date.now()}`, title: 'Award', issuer: '', date: '2026', description: '' });
                           })
                         }
-                        className="text-xs font-bold text-indigo-600"
+                        className="text-xs font-bold text-teal-700"
                       >
                         + Add
                       </button>
@@ -1300,7 +1312,7 @@ export const BuilderLayer: React.FC = () => {
                             });
                           })
                         }
-                        className="text-xs font-bold text-indigo-600"
+                        className="text-xs font-bold text-teal-700"
                       >
                         + Add
                       </button>
@@ -1465,7 +1477,7 @@ export const BuilderLayer: React.FC = () => {
                           d.coverLetter.enabled = e.target.checked;
                         })
                       }
-                      className="h-4 w-4 accent-indigo-600"
+                      className="h-4 w-4 accent-teal-600"
                     />
                     Include Cover Letter Page Before Resume (Shown in Preview &amp; PDF)
                   </label>
@@ -1497,7 +1509,7 @@ export const BuilderLayer: React.FC = () => {
                         setDraftingCover(false);
                       }
                     }}
-                    className="studio-btn btn-sheen bg-indigo-600 px-3 py-1.5 text-xs text-white hover:bg-indigo-700"
+                    className="studio-btn btn-sheen bg-teal-700 px-3 py-1.5 text-xs text-white hover:bg-teal-800"
                   >
                     <Sparkles className={`h-3.5 w-3.5 ${draftingCover ? 'animate-spin' : ''}`} />
                     {draftingCover ? 'Drafting...' : 'Auto-Draft From Resume & JD'}
@@ -1616,7 +1628,7 @@ export const BuilderLayer: React.FC = () => {
               <div className="space-y-5">
                 <div>
                   <h3 className="mb-2.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-700">
-                    <Layers className="h-3.5 w-3.5 text-indigo-600" /> Choose From 8 Templates
+                    <Layers className="h-3.5 w-3.5 text-teal-600" /> Choose From 8 Templates
                   </h3>
                   <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                     {TEMPLATE_CATALOG.map((tpl) => {
@@ -1634,7 +1646,7 @@ export const BuilderLayer: React.FC = () => {
                           }
                           className={`group flex gap-3 rounded-xl border p-3 text-left transition-all ${
                             active
-                              ? 'border-indigo-500 bg-indigo-50/70 ring-2 ring-indigo-500/20'
+                              ? 'border-teal-600 bg-teal-50/70 ring-2 ring-teal-500/20'
                               : 'border-slate-200 bg-white hover:border-slate-300 hover:shadow-xs'
                           }`}
                         >
@@ -1727,7 +1739,7 @@ export const BuilderLayer: React.FC = () => {
                           d.design.fontSizePt = Number(e.target.value);
                         })
                       }
-                      className="w-full accent-indigo-600"
+                      className="w-full accent-teal-600"
                     />
                   </div>
                   <div>
@@ -1743,7 +1755,7 @@ export const BuilderLayer: React.FC = () => {
                           d.design.marginMm = Number(e.target.value);
                         })
                       }
-                      className="w-full accent-indigo-600"
+                      className="w-full accent-teal-600"
                     />
                   </div>
                 </div>
@@ -1760,7 +1772,7 @@ export const BuilderLayer: React.FC = () => {
                         })
                       }
                       className={`h-6 w-6 rounded-full border-2 transition ${
-                        resume.design.accentColor === hex ? 'scale-110 border-slate-900 ring-2 ring-indigo-200' : 'border-white shadow-xs'
+                        resume.design.accentColor === hex ? 'scale-110 border-slate-900 ring-2 ring-teal-300' : 'border-white shadow-xs'
                       }`}
                       style={{ backgroundColor: hex }}
                     />
@@ -1805,7 +1817,7 @@ export const BuilderLayer: React.FC = () => {
                         }`}
                       >
                         <button type="button" onClick={() => toggleSection(sec.id)} className="flex items-center gap-2 text-left">
-                          {sec.visible ? <Eye className="h-3.5 w-3.5 text-indigo-600" /> : <EyeOff className="h-3.5 w-3.5" />}
+                          {sec.visible ? <Eye className="h-3.5 w-3.5 text-teal-600" /> : <EyeOff className="h-3.5 w-3.5" />}
                           <span>{sec.label}</span>
                         </button>
                         <div className="flex gap-1">
@@ -1853,7 +1865,7 @@ export const BuilderLayer: React.FC = () => {
                 step={0.05}
                 value={previewScale}
                 onChange={(e) => setPreviewScale(Number(e.target.value))}
-                className="w-24 accent-indigo-600"
+                className="w-24 accent-teal-600"
               />
               <button
                 type="button"

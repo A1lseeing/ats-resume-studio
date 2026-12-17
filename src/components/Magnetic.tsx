@@ -58,7 +58,7 @@ interface MagneticGlassCardProps extends React.HTMLAttributes<HTMLDivElement> {
 /** Translucent glass container with subtle magnetic 3D tilt + pointer radial spotlight */
 export const MagneticGlassCard: React.FC<MagneticGlassCardProps> = ({
   tiltStrength = 4,
-  glowColor = 'rgba(79, 70, 229, 0.14)',
+  glowColor = 'rgba(15, 118, 110, 0.14)',
   className = '',
   style,
   children,

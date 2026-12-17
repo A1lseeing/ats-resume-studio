@@ -36,7 +36,7 @@ interface StoredUserRecord extends UserAccount {
 }
 
 const STORAGE_KEYS = {
-  resume: 'forge_cv_resume_v1',
+  resume: 'folioai_resume_v2',
   aiSlots: 'forge_cv_ai_slots_v1',
   jobKeys: 'forge_cv_job_keys_v1',
   applications: 'forge_cv_applications_v1',
@@ -166,6 +166,30 @@ interface AppState {
   importAccountBundle: (jsonText: string) => { ok: boolean; message: string };
 }
 
+const LEGACY_EXAMPLE_NAMES = new Set([
+  'aarav mehta',
+  'elena vance',
+  'rajeshwari nair',
+  'dr. maya lin',
+  'rohan sharma',
+  'your full name',
+]);
+
+function sanitizeLoadedResume(raw?: Partial<ResumeData>): ResumeData {
+  const merged: ResumeData = {
+    ...EMPTY_RESUME,
+    ...raw,
+    personal: { ...EMPTY_RESUME.personal, ...raw?.personal },
+    coverLetter: { ...EMPTY_RESUME.coverLetter, ...raw?.coverLetter },
+    design: { ...EMPTY_RESUME.design, ...raw?.design },
+  };
+  if (LEGACY_EXAMPLE_NAMES.has((merged.personal.fullName || '').trim().toLowerCase())) {
+    merged.personal.fullName = 'XXX';
+    merged.personal.phone = '000';
+  }
+  return merged;
+}
+
 export const useAppStore = create<AppState>((set, get) => ({
   activeLayer: 'home',
   setActiveLayer: (activeLayer) => set({ activeLayer }),
@@ -186,16 +210,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       return { theme: next };
     }),
 
-  resume: (() => {
-    const loaded = safeLoad<Partial<ResumeData>>(STORAGE_KEYS.resume, EMPTY_RESUME);
-    return {
-      ...EMPTY_RESUME,
-      ...loaded,
-      personal: { ...EMPTY_RESUME.personal, ...loaded.personal },
-      coverLetter: { ...EMPTY_RESUME.coverLetter, ...loaded.coverLetter },
-      design: { ...EMPTY_RESUME.design, ...loaded.design },
-    };
-  })(),
+  resume: sanitizeLoadedResume(safeLoad<Partial<ResumeData>>(STORAGE_KEYS.resume, EMPTY_RESUME)),
   undoStack: [],
   redoStack: [],
 
@@ -550,13 +565,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
     safeSave(STORAGE_KEYS.sessionUserId, found.id);
     const nextResume = found.activeResume
-      ? {
-          ...EMPTY_RESUME,
-          ...found.activeResume,
-          personal: { ...EMPTY_RESUME.personal, ...found.activeResume.personal },
-          coverLetter: { ...EMPTY_RESUME.coverLetter, ...found.activeResume.coverLetter },
-          design: { ...EMPTY_RESUME.design, ...found.activeResume.design },
-        }
+      ? sanitizeLoadedResume(found.activeResume)
       : get().resume;
 
     safeSave(STORAGE_KEYS.resume, nextResume);
@@ -628,13 +637,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   loadSavedResume: (id) => {
     const found = get().savedResumes.find((r) => r.id === id);
     if (!found) return;
-    get().setFullResume({
-      ...EMPTY_RESUME,
-      ...structuredClone(found.data),
-      personal: { ...EMPTY_RESUME.personal, ...found.data.personal },
-      coverLetter: { ...EMPTY_RESUME.coverLetter, ...found.data.coverLetter },
-      design: { ...EMPTY_RESUME.design, ...found.data.design },
-    });
+    get().setFullResume(sanitizeLoadedResume(structuredClone(found.data)));
   },
 
   deleteSavedResume: (id) => {

@@ -179,7 +179,7 @@ export const LoginPage: React.FC = () => {
       {/* Translucent floating ambient orbs behind glass auth cards */}
       <div
         aria-hidden="true"
-        className="animate-ambient-1 pointer-events-none absolute -left-16 top-4 h-72 w-72 rounded-full bg-indigo-400/25 blur-3xl"
+        className="animate-ambient-1 pointer-events-none absolute -left-16 top-4 h-72 w-72 rounded-full bg-teal-400/25 blur-3xl"
       />
       <div
         aria-hidden="true"
@@ -191,7 +191,7 @@ export const LoginPage: React.FC = () => {
       {!currentUser ? (
         <div className="relative z-10 grid grid-cols-1 gap-6 lg:grid-cols-[1.08fr_0.92fr]">
           {/* Left: Magnetic Transparent Glass Sign In / Verified Create Account */}
-          <MagneticGlassCard tiltStrength={3} glowColor="rgba(79, 70, 229, 0.16)" className="p-6 sm:p-8">
+          <MagneticGlassCard tiltStrength={3} glowColor="rgba(15, 118, 110, 0.16)" className="p-6 sm:p-8">
             <div className="mb-6 flex items-center justify-between">
               <div>
                 <h2 className="text-xl font-extrabold tracking-tight text-slate-900">
@@ -205,7 +205,7 @@ export const LoginPage: React.FC = () => {
                   Sign in to unlock CV saving, job saving, and AI resume tailoring.
                 </p>
               </div>
-              <div className="animate-float-slow flex h-11 w-11 items-center justify-center rounded-2xl border border-white/80 bg-indigo-500/15 text-indigo-700 backdrop-blur-xs">
+              <div className="animate-float-slow flex h-11 w-11 items-center justify-center rounded-2xl border border-white/80 bg-teal-500/15 text-teal-700 backdrop-blur-xs">
                 {mode === 'signin' ? (
                   <LogIn className="h-5 w-5" />
                 ) : pendingVerify ? (
@@ -225,7 +225,7 @@ export const LoginPage: React.FC = () => {
                     setFeedback(null);
                   }}
                   className={`rounded-lg py-2 text-xs font-bold transition-all duration-200 ${
-                    mode === 'signin' ? 'bg-white/95 text-indigo-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+                    mode === 'signin' ? 'bg-white/95 text-teal-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
                   Sign In
@@ -237,7 +237,7 @@ export const LoginPage: React.FC = () => {
                     setFeedback(null);
                   }}
                   className={`rounded-lg py-2 text-xs font-bold transition-all duration-200 ${
-                    mode === 'signup' ? 'bg-white/95 text-indigo-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+                    mode === 'signup' ? 'bg-white/95 text-teal-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
                   Create Account
@@ -299,7 +299,7 @@ export const LoginPage: React.FC = () => {
                 <MagneticButton
                   type="submit"
                   strength={0.18}
-                  className="studio-btn btn-sheen btn-arrow-slide w-full bg-gradient-to-r from-[#004f90] to-indigo-600 py-3 text-sm font-bold text-white shadow-md shadow-indigo-600/20"
+                  className="studio-btn btn-sheen btn-arrow-slide w-full bg-gradient-to-r from-[#0f766e] to-[#0369a1] py-3 text-sm font-bold text-white shadow-md"
                 >
                   <span>Sign In to folioAI</span>
                   <ArrowRight className="arrow-icon h-4 w-4" />
@@ -374,7 +374,7 @@ export const LoginPage: React.FC = () => {
                   type="submit"
                   disabled={sendingCode}
                   strength={0.18}
-                  className="studio-btn btn-sheen btn-arrow-slide w-full bg-gradient-to-r from-[#004f90] to-indigo-600 py-3 text-sm font-bold text-white shadow-md shadow-indigo-600/20"
+                  className="studio-btn btn-sheen btn-arrow-slide w-full bg-gradient-to-r from-[#0f766e] to-[#0369a1] py-3 text-sm font-bold text-white shadow-md"
                 >
                   <MailCheck className="h-4 w-4" />
                   <span>{sendingCode ? 'Sending Verification Code...' : 'Send Email Verification Code'}</span>
@@ -386,7 +386,7 @@ export const LoginPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setShowEmailSettings((v) => !v)}
-                    className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 hover:text-indigo-600"
+                    className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 hover:text-teal-700"
                   >
                     <Settings2 className="h-3.5 w-3.5" />
                     {showEmailSettings ? 'Hide EmailJS Delivery Config' : 'Configure EmailJS (Real Inbox Verification)'}
@@ -395,7 +395,7 @@ export const LoginPage: React.FC = () => {
                   {showEmailSettings && (
                     <div className="studio-panel mt-2.5 space-y-2 p-3 animate-modal-enter">
                       <p className="text-[11px] text-slate-600">
-                        Connect a free <a href="https://www.emailjs.com/" target="_blank" rel="noreferrer" className="font-semibold text-indigo-600 underline">EmailJS</a> template with variables <code className="font-mono-tech">to_email</code>, <code className="font-mono-tech">to_name</code>, and <code className="font-mono-tech">verification_code</code> to deliver real OTP emails directly from GitHub Pages.
+                        Connect a free <a href="https://www.emailjs.com/" target="_blank" rel="noreferrer" className="font-semibold text-teal-700 underline">EmailJS</a> template with variables <code className="font-mono-tech">to_email</code>, <code className="font-mono-tech">to_name</code>, and <code className="font-mono-tech">verification_code</code> to deliver real OTP emails directly from GitHub Pages.
                       </p>
                       <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                         <input
@@ -439,7 +439,7 @@ export const LoginPage: React.FC = () => {
                 <div className="studio-panel p-3.5 text-xs text-slate-700">
                   Verification code requested for <strong>{pendingVerify.email}</strong>.
                   {pendingVerify.sentVia === 'local-fallback' && (
-                    <div className="mt-1.5 rounded-lg bg-indigo-50 px-2.5 py-1.5 font-mono-tech font-bold text-indigo-800">
+                    <div className="mt-1.5 rounded-lg bg-teal-50 px-2.5 py-1.5 font-mono-tech font-bold text-teal-800">
                       Local Verification Code: {pendingVerify.expectedCode}
                     </div>
                   )}
@@ -494,7 +494,7 @@ export const LoginPage: React.FC = () => {
                     type="button"
                     disabled={sendingCode}
                     onClick={handleSendCode}
-                    className="inline-flex items-center gap-1 font-semibold text-indigo-600 hover:underline"
+                    className="inline-flex items-center gap-1 font-semibold text-teal-700 hover:underline"
                   >
                     <RefreshCw className={`h-3.5 w-3.5 ${sendingCode ? 'animate-spin' : ''}`} /> Resend Code
                   </button>
@@ -531,7 +531,7 @@ export const LoginPage: React.FC = () => {
               </div>
               <ul className="space-y-2.5 text-xs text-slate-700">
                 <li className="flex items-start gap-2">
-                  <FileSpreadsheet className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600" />
+                  <FileSpreadsheet className="mt-0.5 h-4 w-4 shrink-0 text-teal-600" />
                   <span>
                     <strong>Save Multiple Resumes:</strong> Store, name, and switch between tailored CV versions inside your personal vault.
                   </span>
@@ -564,10 +564,10 @@ export const LoginPage: React.FC = () => {
       ) : (
         /* Signed-In User Glass Vault Dashboard */
         <div className="relative z-10 space-y-5">
-          <MagneticGlassCard tiltStrength={2} glowColor="rgba(79, 70, 229, 0.12)" className="p-6">
+          <MagneticGlassCard tiltStrength={2} glowColor="rgba(15, 118, 110, 0.12)" className="p-6">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-4">
-                <div className="animate-float-slow flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#004f90] to-indigo-600 text-base font-extrabold text-white shadow-sm">
+                <div className="animate-float-slow flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#0f766e] to-[#0369a1] text-base font-extrabold text-white shadow-sm">
                   {currentUser.name
                     .split(/\s+/)
                     .slice(0, 2)
@@ -642,7 +642,7 @@ export const LoginPage: React.FC = () => {
                     setFeedback({ ok: true, text: 'Resume saved to your folioAI vault.' });
                   }
                 }}
-                className="studio-btn btn-sheen shrink-0 bg-indigo-600 px-4 py-2 text-xs text-white hover:bg-indigo-700"
+                className="studio-btn btn-sheen shrink-0 bg-teal-700 px-4 py-2 text-xs text-white hover:bg-teal-800"
               >
                 <Plus className="h-3.5 w-3.5" /> Save Current CV
               </MagneticButton>
@@ -654,7 +654,7 @@ export const LoginPage: React.FC = () => {
                 onClick={() => setActiveLayer('jobs')}
                 className="studio-btn border border-white/80 bg-white/65 px-3 py-2 text-xs text-slate-700"
               >
-                <BookmarkCheck className="h-3.5 w-3.5 text-indigo-600" /> {applications.length} Saved Jobs
+                <BookmarkCheck className="h-3.5 w-3.5 text-teal-600" /> {applications.length} Saved Jobs
               </MagneticButton>
               <MagneticButton
                 type="button"
@@ -668,7 +668,7 @@ export const LoginPage: React.FC = () => {
 
           <div className="studio-card p-5">
             <h3 className="mb-3 flex items-center gap-2 text-sm font-bold text-slate-900">
-              <FileSpreadsheet className="h-4 w-4 text-indigo-600" /> My Saved Resumes ({savedResumes.length})
+              <FileSpreadsheet className="h-4 w-4 text-teal-600" /> My Saved Resumes ({savedResumes.length})
             </h3>
             {savedResumes.length === 0 ? (
               <p className="py-8 text-center text-xs text-slate-500">
@@ -684,7 +684,7 @@ export const LoginPage: React.FC = () => {
                   >
                     <div>
                       <div className="flex items-center justify-between gap-2">
-                        <span className="rounded-md bg-indigo-50 px-2 py-0.5 font-mono-tech text-[10px] font-bold text-indigo-700">
+                        <span className="rounded-md bg-teal-50 px-2 py-0.5 font-mono-tech text-[10px] font-bold text-teal-700">
                           {item.templateId}
                         </span>
                         <span className="text-[10px] text-slate-400">{item.updatedAt}</span>
@@ -700,7 +700,7 @@ export const LoginPage: React.FC = () => {
                           loadSavedResume(item.id);
                           setActiveLayer('builder');
                         }}
-                        className="studio-btn btn-arrow-slide bg-indigo-600 px-3 py-1.5 text-xs text-white hover:bg-indigo-700"
+                        className="studio-btn btn-arrow-slide bg-teal-700 px-3 py-1.5 text-xs text-white hover:bg-teal-800"
                       >
                         Load in Studio <ArrowRight className="arrow-icon h-3 w-3" />
                       </MagneticButton>

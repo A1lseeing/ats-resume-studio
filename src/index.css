@@ -22,6 +22,7 @@
 }
 
 [data-theme='dark'] {
+  color-scheme: dark;
   --bg-canvas: #0b1316;
   --glass-bg: rgba(19, 30, 35, 0.72);
   --glass-hover: rgba(25, 40, 47, 0.86);
@@ -172,6 +173,49 @@ body[data-theme='dark'] {
 
 [data-theme='dark'] .themed-ui .bg-slate-200\/70 {
   background-color: rgba(15, 23, 28, 0.9) !important;
+}
+
+[data-theme='dark'] .themed-ui .bg-teal-50:not(.resume-page-sheet *),
+[data-theme='dark'] .themed-ui .bg-emerald-50:not(.resume-page-sheet *),
+[data-theme='dark'] .themed-ui .bg-indigo-50:not(.resume-page-sheet *) {
+  background-color: rgba(20, 184, 166, 0.14) !important;
+}
+
+[data-theme='dark'] .themed-ui .bg-amber-50:not(.resume-page-sheet *),
+[data-theme='dark'] .themed-ui .bg-amber-100:not(.resume-page-sheet *) {
+  background-color: rgba(245, 158, 11, 0.15) !important;
+}
+
+[data-theme='dark'] .themed-ui .bg-rose-50:not(.resume-page-sheet *) {
+  background-color: rgba(244, 63, 94, 0.15) !important;
+}
+
+[data-theme='dark'] .themed-ui .text-teal-800:not(.resume-page-sheet *),
+[data-theme='dark'] .themed-ui .text-teal-700:not(.resume-page-sheet *),
+[data-theme='dark'] .themed-ui .text-emerald-800:not(.resume-page-sheet *),
+[data-theme='dark'] .themed-ui .text-emerald-700:not(.resume-page-sheet *),
+[data-theme='dark'] .themed-ui .text-indigo-700:not(.resume-page-sheet *),
+[data-theme='dark'] .themed-ui .text-indigo-800:not(.resume-page-sheet *) {
+  color: #5eead4 !important;
+}
+
+[data-theme='dark'] .themed-ui .text-amber-800:not(.resume-page-sheet *),
+[data-theme='dark'] .themed-ui .text-amber-900:not(.resume-page-sheet *),
+[data-theme='dark'] .themed-ui .text-amber-950:not(.resume-page-sheet *) {
+  color: #fcd34d !important;
+}
+
+[data-theme='dark'] .themed-ui .text-rose-800:not(.resume-page-sheet *),
+[data-theme='dark'] .themed-ui .text-rose-700:not(.resume-page-sheet *),
+[data-theme='dark'] .themed-ui .text-rose-600:not(.resume-page-sheet *) {
+  color: #fda4af !important;
+}
+
+[data-theme='dark'] .themed-ui .border-teal-200:not(.resume-page-sheet *),
+[data-theme='dark'] .themed-ui .border-emerald-200:not(.resume-page-sheet *),
+[data-theme='dark'] .themed-ui .border-amber-200:not(.resume-page-sheet *),
+[data-theme='dark'] .themed-ui .border-rose-200:not(.resume-page-sheet *) {
+  border-color: rgba(148, 163, 184, 0.24) !important;
 }
 
 .studio-btn {

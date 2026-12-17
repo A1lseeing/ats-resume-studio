@@ -49,7 +49,7 @@ export const TailorLayer: React.FC = () => {
     return (
       <div className="mx-auto max-w-2xl py-8 animate-layer-enter">
         <MagneticGlassCard tiltStrength={3} glowColor="rgba(79, 70, 229, 0.16)" className="p-8 text-center">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-white/80 bg-indigo-500/15 text-indigo-700">
+          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-white/80 bg-teal-500/15 text-teal-700">
             <Lock className="h-6 w-6" />
           </div>
           <h2 className="text-xl font-extrabold text-slate-900">Sign In Required to Tailor Your CV</h2>
@@ -60,7 +60,7 @@ export const TailorLayer: React.FC = () => {
             <MagneticButton
               type="button"
               onClick={() => setActiveLayer('auth')}
-              className="studio-btn btn-sheen btn-arrow-slide bg-gradient-to-r from-[#004f90] to-indigo-600 px-6 py-2.5 text-xs font-bold text-white shadow-md"
+              className="studio-btn btn-sheen btn-arrow-slide bg-gradient-to-r from-[#0f766e] to-[#0369a1] px-6 py-2.5 text-xs font-bold text-white shadow-md"
             >
               <span>Sign In / Create Account</span>
               <ArrowRight className="arrow-icon h-4 w-4" />
@@ -159,9 +159,9 @@ export const TailorLayer: React.FC = () => {
           <div className="studio-card p-5">
             <div className="mb-2.5 flex items-center justify-between">
               <label className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-700">
-                <ClipboardPaste className="h-4 w-4 text-indigo-600" /> Paste Target Job Description
+                <ClipboardPaste className="h-4 w-4 text-teal-600" /> Paste Target Job Description
               </label>
-              <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-bold text-indigo-700">
+              <span className="rounded-full bg-teal-50 px-2.5 py-0.5 text-[11px] font-bold text-teal-800">
                 Detected Track: {analysis.detectedTrack}
               </span>
             </div>
@@ -178,7 +178,7 @@ export const TailorLayer: React.FC = () => {
                 type="button"
                 disabled={loading || !jobDescription.trim()}
                 onClick={handleRunTailoring}
-                className="studio-btn btn-sheen bg-indigo-600 px-4 py-2.5 text-xs text-white shadow-sm hover:bg-indigo-700"
+                className="studio-btn btn-sheen bg-teal-700 px-4 py-2.5 text-xs text-white shadow-sm hover:bg-teal-800"
               >
                 <Wand2 className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
                 {loading ? 'Analyzing & Tailoring...' : 'Generate Tailored Suggestions'}
@@ -242,7 +242,7 @@ export const TailorLayer: React.FC = () => {
                   </div>
                   <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200/70">
                     <div
-                      className="h-full rounded-full bg-indigo-600 transition-all duration-500"
+                      className="h-full rounded-full bg-teal-600 transition-all duration-500"
                       style={{ width: `${score}%` }}
                     />
                   </div>
@@ -345,7 +345,7 @@ export const TailorLayer: React.FC = () => {
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/70 pb-2.5">
               <div>
                 <h3 className="flex items-center gap-1.5 text-sm font-bold text-slate-900">
-                  <Sparkles className="h-4 w-4 text-indigo-600" /> AI Diff Tailoring Proposals
+                  <Sparkles className="h-4 w-4 text-teal-600" /> AI Diff Tailoring Proposals
                 </h3>
                 {lastRunMeta && (
                   <div className="mt-0.5 font-mono-tech text-[10px] text-slate-500">
@@ -419,7 +419,7 @@ export const TailorLayer: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => acceptSuggestion(sug.id)}
-                          className="studio-btn bg-indigo-600 px-3 py-1 text-[11px] text-white hover:bg-indigo-700"
+                          className="studio-btn bg-teal-700 px-3 py-1 text-[11px] text-white hover:bg-teal-800"
                         >
                           <Check className="h-3 w-3" /> Accept &amp; Apply
                         </button>

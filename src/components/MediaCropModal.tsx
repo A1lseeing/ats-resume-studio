@@ -112,7 +112,7 @@ export const PhotoCropModal: React.FC<PhotoCropModalProps> = ({ imageSrc, onSave
               step={0.05}
               value={zoom}
               onChange={(e) => setZoom(Number(e.target.value))}
-              className="w-full accent-indigo-600"
+              className="w-full accent-teal-600"
             />
             <span className="font-mono-tech text-xs font-bold text-slate-700">{zoom.toFixed(1)}x</span>
           </div>
@@ -122,7 +122,7 @@ export const PhotoCropModal: React.FC<PhotoCropModalProps> = ({ imageSrc, onSave
           <button type="button" onClick={onClose} className="studio-btn border border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-700 hover:bg-slate-50">
             Cancel
           </button>
-          <button type="button" onClick={handleApply} className="studio-btn bg-indigo-600 px-4 py-2 text-xs text-white hover:bg-indigo-700">
+          <button type="button" onClick={handleApply} className="studio-btn bg-teal-700 px-4 py-2 text-xs text-white hover:bg-teal-800">
             <Check className="h-3.5 w-3.5" /> Apply Photo
           </button>
         </div>
@@ -188,7 +188,7 @@ export const SignaturePadWidget: React.FC<SignaturePadProps> = ({ value, onChang
             type="button"
             onClick={() => setMode('draw')}
             className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${
-              mode === 'draw' ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-600'
+              mode === 'draw' ? 'bg-white text-teal-700 shadow-xs' : 'text-slate-600'
             }`}
           >
             <PenTool className="mr-1 inline h-3 w-3" /> Draw
@@ -197,7 +197,7 @@ export const SignaturePadWidget: React.FC<SignaturePadProps> = ({ value, onChang
             type="button"
             onClick={() => setMode('upload')}
             className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${
-              mode === 'upload' ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-600'
+              mode === 'upload' ? 'bg-white text-teal-700 shadow-xs' : 'text-slate-600'
             }`}
           >
             <Upload className="mr-1 inline h-3 w-3" /> Upload
