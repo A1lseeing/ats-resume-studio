@@ -6,7 +6,33 @@ import type { AIProviderSlot, AITelemetryEntry } from '../types/ai';
 import type { JobApiKeys, JobCategory, JobListing, JobSourceId, TrackedApplication } from '../types/jobs';
 import type { ResumeData, ResumeSuggestion, SectionKey } from '../types/resume';
 
-export type AppLayer = 'home' | 'builder' | 'tailor' | 'jobs' | 'ai-vault';
+export type AppLayer = 'home' | 'builder' | 'tailor' | 'jobs' | 'ai-vault' | 'auth';
+
+export interface UserAccount {
+  id: string;
+  name: string;
+  email: string;
+  createdAt: string;
+}
+
+export interface SavedResumeEntry {
+  id: string;
+  title: string;
+  updatedAt: string;
+  templateId: ResumeData['design']['templateId'];
+  targetRole: string;
+  data: ResumeData;
+}
+
+interface StoredUserRecord extends UserAccount {
+  passwordHash: string;
+  savedResumes: SavedResumeEntry[];
+  activeResume?: ResumeData;
+  applications?: TrackedApplication[];
+  aiSlots?: AIProviderSlot[];
+  jobApiKeys?: JobApiKeys;
+  jobDescription?: string;
+}
 
 const STORAGE_KEYS = {
   resume: 'forge_cv_resume_v1',
@@ -14,7 +40,32 @@ const STORAGE_KEYS = {
   jobKeys: 'forge_cv_job_keys_v1',
   applications: 'forge_cv_applications_v1',
   jdText: 'forge_cv_jd_text_v1',
+  users: 'forge_cv_users_v1',
+  sessionUserId: 'forge_cv_session_uid_v1',
+  savedResumesGuest: 'forge_cv_guest_saved_resumes_v1',
 };
+
+function hashPasswordSync(password: string): string {
+  // Deterministic lightweight salted digest for client-side local account isolation
+  let h1 = 0x811c9dc5;
+  let h2 = 0x9e3779b9;
+  for (let i = 0; i < password.length; i++) {
+    const ch = password.charCodeAt(i);
+    h1 ^= ch;
+    h1 = Math.imul(h1, 0x01000193);
+    h2 ^= ch + i;
+    h2 = Math.imul(h2, 0x85ebca6b);
+  }
+  return `${(h1 >>> 0).toString(16)}-${(h2 >>> 0).toString(16)}`;
+}
+
+function loadUsersMap(): Record<string, StoredUserRecord> {
+  return safeLoad<Record<string, StoredUserRecord>>(STORAGE_KEYS.users, {});
+}
+
+function saveUsersMap(map: Record<string, StoredUserRecord>): void {
+  safeSave(STORAGE_KEYS.users, map);
+}
 
 function safeLoad<T>(key: string, fallback: T): T {
   try {
@@ -101,6 +152,18 @@ interface AppState {
   resetAllCooldowns: () => void;
   telemetry: AITelemetryEntry[];
   pushTelemetry: (entries: AITelemetryEntry[]) => void;
+
+  // User Account & Saved Vault
+  currentUser: UserAccount | null;
+  savedResumes: SavedResumeEntry[];
+  signUp: (params: { name: string; email: string; password: string }) => { ok: boolean; message: string };
+  signIn: (params: { email: string; password: string }) => { ok: boolean; message: string };
+  signOut: () => void;
+  saveCurrentResumeAs: (title: string) => void;
+  loadSavedResume: (id: string) => void;
+  deleteSavedResume: (id: string) => void;
+  exportAccountBundle: () => string;
+  importAccountBundle: (jsonText: string) => { ok: boolean; message: string };
 }
 
 export const useAppStore = create<AppState>((set, get) => ({
@@ -385,4 +448,218 @@ export const useAppStore = create<AppState>((set, get) => ({
     set((state) => ({
       telemetry: [...entries, ...state.telemetry].slice(0, 40),
     })),
+
+  currentUser: (() => {
+    const uid = safeLoad<string | null>(STORAGE_KEYS.sessionUserId, null);
+    if (!uid) return null;
+    const users = loadUsersMap();
+    const rec = users[uid];
+    if (!rec) return null;
+    return { id: rec.id, name: rec.name, email: rec.email, createdAt: rec.createdAt };
+  })(),
+
+  savedResumes: (() => {
+    const uid = safeLoad<string | null>(STORAGE_KEYS.sessionUserId, null);
+    if (uid) {
+      const users = loadUsersMap();
+      if (users[uid]?.savedResumes) return users[uid].savedResumes;
+    }
+    return safeLoad<SavedResumeEntry[]>(STORAGE_KEYS.savedResumesGuest, []);
+  })(),
+
+  signUp: ({ name, email, password }) => {
+    const cleanEmail = email.trim().toLowerCase();
+    if (!name.trim() || !cleanEmail.includes('@') || password.length < 4) {
+      return { ok: false, message: 'Enter your name, a valid email, and a password (min 4 characters).' };
+    }
+    const users = loadUsersMap();
+    const existing = Object.values(users).find((u) => u.email.toLowerCase() === cleanEmail);
+    if (existing) {
+      return { ok: false, message: 'An account with this email already exists. Please sign in instead.' };
+    }
+    const id = `usr-${Date.now()}`;
+    const state = get();
+    const record: StoredUserRecord = {
+      id,
+      name: name.trim(),
+      email: cleanEmail,
+      createdAt: new Date().toISOString().slice(0, 10),
+      passwordHash: hashPasswordSync(password),
+      savedResumes: state.savedResumes,
+      activeResume: state.resume,
+      applications: state.applications,
+      aiSlots: state.aiSlots,
+      jobApiKeys: state.jobApiKeys,
+      jobDescription: state.jobDescription,
+    };
+    users[id] = record;
+    saveUsersMap(users);
+    safeSave(STORAGE_KEYS.sessionUserId, id);
+    set({
+      currentUser: { id: record.id, name: record.name, email: record.email, createdAt: record.createdAt },
+    });
+    return { ok: true, message: `Welcome, ${record.name}! Your workspace is now saved to your account.` };
+  },
+
+  signIn: ({ email, password }) => {
+    const cleanEmail = email.trim().toLowerCase();
+    const users = loadUsersMap();
+    const found = Object.values(users).find((u) => u.email.toLowerCase() === cleanEmail);
+    if (!found) {
+      return { ok: false, message: 'No account found with this email on this browser.' };
+    }
+    if (found.passwordHash !== hashPasswordSync(password)) {
+      return { ok: false, message: 'Incorrect password.' };
+    }
+    safeSave(STORAGE_KEYS.sessionUserId, found.id);
+    const nextResume = found.activeResume
+      ? {
+          ...EMPTY_RESUME,
+          ...found.activeResume,
+          personal: { ...EMPTY_RESUME.personal, ...found.activeResume.personal },
+          coverLetter: { ...EMPTY_RESUME.coverLetter, ...found.activeResume.coverLetter },
+          design: { ...EMPTY_RESUME.design, ...found.activeResume.design },
+        }
+      : get().resume;
+
+    safeSave(STORAGE_KEYS.resume, nextResume);
+    if (found.applications) safeSave(STORAGE_KEYS.applications, found.applications);
+    if (found.aiSlots) safeSave(STORAGE_KEYS.aiSlots, found.aiSlots);
+    if (found.jobApiKeys) safeSave(STORAGE_KEYS.jobKeys, found.jobApiKeys);
+    if (found.jobDescription) safeSave(STORAGE_KEYS.jdText, found.jobDescription);
+
+    set({
+      currentUser: { id: found.id, name: found.name, email: found.email, createdAt: found.createdAt },
+      savedResumes: found.savedResumes ?? [],
+      resume: nextResume,
+      applications: found.applications ?? get().applications,
+      aiSlots: found.aiSlots ?? get().aiSlots,
+      jobApiKeys: found.jobApiKeys ?? get().jobApiKeys,
+      jobDescription: found.jobDescription ?? get().jobDescription,
+    });
+    return { ok: true, message: `Signed in as ${found.name}.` };
+  },
+
+  signOut: () => {
+    const state = get();
+    if (state.currentUser) {
+      const users = loadUsersMap();
+      const existing = users[state.currentUser.id];
+      if (existing) {
+        users[state.currentUser.id] = {
+          ...existing,
+          savedResumes: state.savedResumes,
+          activeResume: state.resume,
+          applications: state.applications,
+          aiSlots: state.aiSlots,
+          jobApiKeys: state.jobApiKeys,
+          jobDescription: state.jobDescription,
+        };
+        saveUsersMap(users);
+      }
+    }
+    safeSave(STORAGE_KEYS.sessionUserId, null);
+    set({ currentUser: null });
+  },
+
+  saveCurrentResumeAs: (title) => {
+    const state = get();
+    const cleanTitle = title.trim() || `${state.resume.personal.fullName} — ${state.resume.personal.targetRole || 'CV'}`;
+    const entry: SavedResumeEntry = {
+      id: `cv-${Date.now()}`,
+      title: cleanTitle,
+      updatedAt: new Date().toISOString().slice(0, 16).replace('T', ' '),
+      templateId: state.resume.design.templateId,
+      targetRole: state.resume.personal.targetRole,
+      data: structuredClone(state.resume),
+    };
+    const next = [entry, ...state.savedResumes];
+    if (state.currentUser) {
+      const users = loadUsersMap();
+      if (users[state.currentUser.id]) {
+        users[state.currentUser.id].savedResumes = next;
+        users[state.currentUser.id].activeResume = state.resume;
+        saveUsersMap(users);
+      }
+    } else {
+      safeSave(STORAGE_KEYS.savedResumesGuest, next);
+    }
+    set({ savedResumes: next });
+  },
+
+  loadSavedResume: (id) => {
+    const found = get().savedResumes.find((r) => r.id === id);
+    if (!found) return;
+    get().setFullResume({
+      ...EMPTY_RESUME,
+      ...structuredClone(found.data),
+      personal: { ...EMPTY_RESUME.personal, ...found.data.personal },
+      coverLetter: { ...EMPTY_RESUME.coverLetter, ...found.data.coverLetter },
+      design: { ...EMPTY_RESUME.design, ...found.data.design },
+    });
+  },
+
+  deleteSavedResume: (id) => {
+    const state = get();
+    const next = state.savedResumes.filter((r) => r.id !== id);
+    if (state.currentUser) {
+      const users = loadUsersMap();
+      if (users[state.currentUser.id]) {
+        users[state.currentUser.id].savedResumes = next;
+        saveUsersMap(users);
+      }
+    } else {
+      safeSave(STORAGE_KEYS.savedResumesGuest, next);
+    }
+    set({ savedResumes: next });
+  },
+
+  exportAccountBundle: () => {
+    const s = get();
+    return JSON.stringify(
+      {
+        format: 'forge-cv-account-bundle-v1',
+        exportedAt: new Date().toISOString(),
+        user: s.currentUser,
+        activeResume: s.resume,
+        savedResumes: s.savedResumes,
+        applications: s.applications,
+        jobDescription: s.jobDescription,
+      },
+      null,
+      2
+    );
+  },
+
+  importAccountBundle: (jsonText) => {
+    try {
+      const parsed = JSON.parse(jsonText);
+      if (parsed?.format !== 'forge-cv-account-bundle-v1') {
+        return { ok: false, message: 'Invalid FORGE.CV account backup file.' };
+      }
+      if (parsed.activeResume) {
+        get().setFullResume({ ...EMPTY_RESUME, ...parsed.activeResume });
+      }
+      if (Array.isArray(parsed.savedResumes)) {
+        set({ savedResumes: parsed.savedResumes });
+        if (get().currentUser) {
+          const users = loadUsersMap();
+          const uid = get().currentUser!.id;
+          if (users[uid]) {
+            users[uid].savedResumes = parsed.savedResumes;
+            saveUsersMap(users);
+          }
+        } else {
+          safeSave(STORAGE_KEYS.savedResumesGuest, parsed.savedResumes);
+        }
+      }
+      if (Array.isArray(parsed.applications)) {
+        safeSave(STORAGE_KEYS.applications, parsed.applications);
+        set({ applications: parsed.applications });
+      }
+      return { ok: true, message: 'Restored saved CVs and tracked jobs from backup!' };
+    } catch {
+      return { ok: false, message: 'Could not parse backup JSON.' };
+    }
+  },
 }));

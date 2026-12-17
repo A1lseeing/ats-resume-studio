@@ -1,16 +1,17 @@
 import React, { useMemo } from 'react';
-import { Briefcase, Cpu, FileSpreadsheet, Home, KeyRound, Radar, Sparkles, Target } from 'lucide-react';
+import { Briefcase, Cpu, FileSpreadsheet, Home, KeyRound, LogIn, Radar, Sparkles, Target, UserCheck } from 'lucide-react';
 import { AIVaultLayer } from './components/AIVaultLayer';
 import { BuilderLayer } from './components/BuilderLayer';
 import { CoverPage } from './components/CoverPage';
 import { JobRadarLayer } from './components/JobRadarLayer';
+import { LoginPage } from './components/LoginPage';
 import { ResumePreviewSheet } from './components/ResumePreviewSheet';
 import { TailorLayer } from './components/TailorLayer';
 import { computeAtsAnalysis } from './lib/atsEngine';
 import { useAppStore, type AppLayer } from './store/useAppStore';
 
 export const App: React.FC = () => {
-  const { activeLayer, setActiveLayer, resume, jobDescription, aiSlots, applications } = useAppStore();
+  const { activeLayer, setActiveLayer, resume, jobDescription, aiSlots, applications, currentUser } = useAppStore();
 
   const ats = useMemo(() => computeAtsAnalysis(resume, jobDescription), [resume, jobDescription]);
 
@@ -20,7 +21,7 @@ export const App: React.FC = () => {
   ).length;
 
   const layers: Array<{ id: AppLayer; title: string; subtitle?: string; icon: React.ReactNode }> = [
-    { id: 'home', title: 'Cover', icon: <Home className="h-4 w-4" /> },
+    { id: 'home', title: 'Home', icon: <Home className="h-4 w-4" /> },
     { id: 'builder', title: 'Studio', subtitle: '8 Templates', icon: <FileSpreadsheet className="h-4 w-4" /> },
     { id: 'tailor', title: 'JD Tailor', subtitle: `${ats.overallScore}%`, icon: <Target className="h-4 w-4" /> },
     { id: 'jobs', title: 'Jobs', subtitle: 'Live', icon: <Radar className="h-4 w-4" /> },
@@ -37,7 +38,7 @@ export const App: React.FC = () => {
             onClick={() => setActiveLayer('home')}
             className="group flex items-center gap-3 text-left transition-opacity hover:opacity-90"
           >
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 text-white shadow-sm transition-transform duration-200 group-hover:scale-105">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#004f90] to-indigo-600 text-white shadow-sm transition-transform duration-200 group-hover:scale-105">
               <Sparkles className="h-4 w-4" />
             </div>
             <div>
@@ -49,7 +50,7 @@ export const App: React.FC = () => {
                   STUDIO
                 </span>
               </div>
-              <p className="text-[11px] text-slate-500">
+              <p className="hidden text-[11px] text-slate-500 sm:block">
                 Universal Resume Builder • In-App Job Discovery • Multi-AI Failover
               </p>
             </div>
@@ -86,19 +87,19 @@ export const App: React.FC = () => {
             })}
           </nav>
 
-          {/* Compact Live Status Pills */}
-          <div className="hidden items-center gap-2 lg:flex">
+          {/* Compact Live Status Pills + Login Button */}
+          <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => setActiveLayer('jobs')}
-              className="studio-btn rounded-full border border-slate-200 bg-white px-3 py-1 text-xs text-slate-700 hover:bg-slate-50"
+              className="studio-btn hidden rounded-full border border-slate-200 bg-white px-3 py-1 text-xs text-slate-700 hover:bg-slate-50 lg:inline-flex"
             >
               <Briefcase className="h-3.5 w-3.5 text-indigo-600" /> {applications.length} Saved
             </button>
             <button
               type="button"
               onClick={() => setActiveLayer('ai-vault')}
-              className={`studio-btn rounded-full px-3 py-1 text-xs ${
+              className={`studio-btn hidden rounded-full px-3 py-1 text-xs lg:inline-flex ${
                 readyAiCount > 0
                   ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
                   : 'bg-slate-100 text-slate-600'
@@ -106,6 +107,29 @@ export const App: React.FC = () => {
             >
               <Cpu className="h-3.5 w-3.5" />
               {readyAiCount > 0 ? `${readyAiCount} AI Ready` : 'Offline Rules'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveLayer('auth')}
+              className={`studio-btn px-3.5 py-1.5 text-xs ${
+                activeLayer === 'auth'
+                  ? 'bg-slate-900 text-white'
+                  : currentUser
+                    ? 'border border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+                    : 'btn-sheen bg-indigo-600 text-white hover:bg-indigo-700'
+              }`}
+            >
+              {currentUser ? (
+                <>
+                  <UserCheck className="h-3.5 w-3.5" />
+                  <span>{currentUser.name.split(' ')[0]}</span>
+                </>
+              ) : (
+                <>
+                  <LogIn className="h-3.5 w-3.5" />
+                  <span>Sign In</span>
+                </>
+              )}
             </button>
           </div>
         </div>
@@ -118,6 +142,7 @@ export const App: React.FC = () => {
         {activeLayer === 'tailor' && <TailorLayer />}
         {activeLayer === 'jobs' && <JobRadarLayer />}
         {activeLayer === 'ai-vault' && <AIVaultLayer />}
+        {activeLayer === 'auth' && <LoginPage />}
 
         {activeLayer !== 'builder' && (
           <div className="hidden print:block">
