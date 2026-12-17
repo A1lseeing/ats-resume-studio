@@ -1,5 +1,9 @@
 export type JobCategory = 'All' | 'Full-Time' | 'Contract' | 'Freelance' | 'Government' | 'Internship';
 
+export type JobRegion = 'All' | 'India' | 'International' | 'Remote Worldwide';
+
+export type ExperienceLevel = 'All' | 'Entry / Fresher' | 'Mid-Level' | 'Senior' | 'Lead / Executive';
+
 export type JobDomain =
   | 'All'
   | 'Software & Cloud'
@@ -26,6 +30,8 @@ export interface JobListing {
   title: string;
   company: string;
   location: string;
+  region: Exclude<JobRegion, 'All'>;
+  experienceLevel: Exclude<ExperienceLevel, 'All'>;
   category: Exclude<JobCategory, 'All'>;
   domain: Exclude<JobDomain, 'All'>;
   remote: boolean;

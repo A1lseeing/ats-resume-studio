@@ -17,11 +17,11 @@ export const DEFAULT_SECTION_ORDER: SectionConfig[] = [
 
 export const EMPTY_RESUME: ResumeData = {
   personal: {
-    fullName: 'Your Full Name',
+    fullName: 'XXX',
     targetRole: 'Target Role / Position Title',
-    email: 'you@domain.com',
-    phone: '+00 000 000 0000',
-    location: 'City, Country (Open to Remote)',
+    email: 'xxx@domain.com',
+    phone: '000',
+    location: 'City, Country',
     website: 'https://your-portfolio.example',
     availability: 'Availability / Engagement Status',
     clearanceOrId: '',
@@ -137,7 +137,7 @@ export const EMPTY_RESUME: ResumeData = {
     fontSizePt: 10,
     lineHeight: 1.32,
     marginMm: 14,
-    accentColor: '#4f46e5',
+    accentColor: '#0f766e',
     showPhoto: false,
     photoShape: 'rect',
     showSignature: false,

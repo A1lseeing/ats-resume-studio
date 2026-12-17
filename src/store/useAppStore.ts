@@ -6,7 +6,8 @@ import type { AIProviderSlot, AITelemetryEntry } from '../types/ai';
 import type { JobApiKeys, JobCategory, JobListing, JobSourceId, TrackedApplication } from '../types/jobs';
 import type { ResumeData, ResumeSuggestion, SectionKey } from '../types/resume';
 
-export type AppLayer = 'home' | 'builder' | 'tailor' | 'jobs' | 'ai-vault' | 'auth';
+export type AppLayer = 'home' | 'builder' | 'tailor' | 'jobs' | 'guide' | 'ai-vault' | 'auth';
+export type AppTheme = 'light' | 'dark';
 
 export interface UserAccount {
   id: string;
@@ -43,6 +44,7 @@ const STORAGE_KEYS = {
   users: 'forge_cv_users_v1',
   sessionUserId: 'forge_cv_session_uid_v1',
   savedResumesGuest: 'forge_cv_guest_saved_resumes_v1',
+  theme: 'folioai_theme_v1',
 };
 
 function hashPasswordSync(password: string): string {
@@ -92,7 +94,7 @@ const DEFAULT_JOB_KEYS: JobApiKeys = {
   usajobsEmail: '',
   adzunaAppId: '',
   adzunaAppKey: '',
-  adzunaCountry: 'us',
+  adzunaCountry: 'in',
   rapidApiJSearchKey: '',
   customJsonFeedUrl: '',
 };
@@ -100,6 +102,8 @@ const DEFAULT_JOB_KEYS: JobApiKeys = {
 interface AppState {
   activeLayer: AppLayer;
   setActiveLayer: (layer: AppLayer) => void;
+  theme: AppTheme;
+  toggleTheme: () => void;
 
   // Layer 1: Resume Builder + Undo/Redo
   resume: ResumeData;
@@ -165,6 +169,22 @@ interface AppState {
 export const useAppStore = create<AppState>((set, get) => ({
   activeLayer: 'home',
   setActiveLayer: (activeLayer) => set({ activeLayer }),
+  theme: (() => {
+    const t = safeLoad<AppTheme>(STORAGE_KEYS.theme, 'light');
+    if (typeof document !== 'undefined') {
+      document.documentElement.setAttribute('data-theme', t);
+    }
+    return t;
+  })(),
+  toggleTheme: () =>
+    set((state) => {
+      const next: AppTheme = state.theme === 'light' ? 'dark' : 'light';
+      safeSave(STORAGE_KEYS.theme, next);
+      if (typeof document !== 'undefined') {
+        document.documentElement.setAttribute('data-theme', next);
+      }
+      return { theme: next };
+    }),
 
   resume: (() => {
     const loaded = safeLoad<Partial<ResumeData>>(STORAGE_KEYS.resume, EMPTY_RESUME);

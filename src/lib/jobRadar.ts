@@ -1,5 +1,13 @@
 import { computeAtsAnalysis } from './atsEngine';
-import type { JobApiKeys, JobCategory, JobDomain, JobListing, JobSourceId } from '../types/jobs';
+import type {
+  ExperienceLevel,
+  JobApiKeys,
+  JobCategory,
+  JobDomain,
+  JobListing,
+  JobRegion,
+  JobSourceId,
+} from '../types/jobs';
 import type { ResumeData } from '../types/resume';
 
 function stripHtml(html: string): string {
@@ -19,18 +27,12 @@ function stripHtml(html: string): string {
 
 function inferCategory(text: string, fallback: Exclude<JobCategory, 'All'> = 'Full-Time'): Exclude<JobCategory, 'All'> {
   const low = text.toLowerCase();
-  if (/\b(intern|internship|trainee|apprentice)\b/i.test(low)) {
-    return 'Internship';
-  }
-  if (/\b(federal|government|civil service|ministry|municipality|public sector|gs-\d+|state of )\b/i.test(low)) {
+  if (/\b(intern|internship|trainee|apprentice)\b/i.test(low)) return 'Internship';
+  if (/\b(federal|government|civil service|ministry|municipality|public sector|gs-\d+|psu|state of )\b/i.test(low)) {
     return 'Government';
   }
-  if (/\b(freelance|freelancer|upwork|independent contractor|gig)\b/i.test(low)) {
-    return 'Freelance';
-  }
-  if (/\b(contract|contractor|c2c|1099|fixed-term|temporary)\b/i.test(low)) {
-    return 'Contract';
-  }
+  if (/\b(freelance|freelancer|upwork|independent contractor|gig)\b/i.test(low)) return 'Freelance';
+  if (/\b(contract|contractor|c2c|1099|fixed-term|temporary)\b/i.test(low)) return 'Contract';
   return fallback;
 }
 
@@ -57,6 +59,35 @@ function inferDomain(title: string, tags: string[], desc: string): Exclude<JobDo
   return 'General';
 }
 
+const INDIA_LOC_REGEX =
+  /\b(india|bengaluru|bangalore|mumbai|delhi|ncr|gurugram|gurgaon|noida|hyderabad|pune|chennai|kolkata|ahmedabad|jaipur|kochi|chandigarh|indore|ist\b|apac)\b/i;
+
+function inferRegion(location: string, title: string, desc: string, isRemote: boolean): Exclude<JobRegion, 'All'> {
+  const locText = `${location} ${title}`;
+  if (INDIA_LOC_REGEX.test(locText) || INDIA_LOC_REGEX.test(desc.slice(0, 350))) {
+    return 'India';
+  }
+  if (isRemote && /\b(worldwide|anywhere|global|remote)\b/i.test(location || 'worldwide')) {
+    return 'Remote Worldwide';
+  }
+  return 'International';
+}
+
+function inferExperienceLevel(title: string, desc: string): Exclude<ExperienceLevel, 'All'> {
+  const t = title.toLowerCase();
+  const d = desc.slice(0, 800).toLowerCase();
+  if (/\b(intern|trainee|fresher|junior|jr\.|entry[- ]level|graduate|0-2 years|1\+ years)\b/.test(`${t} ${d}`)) {
+    return 'Entry / Fresher';
+  }
+  if (/\b(principal|staff|director|vp|head of|architect|lead|chief|10\+ years|8\+ years)\b/.test(t)) {
+    return 'Lead / Executive';
+  }
+  if (/\b(senior|sr\.|5\+ years|6\+ years|7\+ years)\b/.test(`${t} ${d}`)) {
+    return 'Senior';
+  }
+  return 'Mid-Level';
+}
+
 export interface FetchJobsResult {
   jobs: JobListing[];
   sourcesSucceeded: string[];
@@ -75,13 +106,14 @@ async function fetchWithTimeout(url: string, init?: RequestInit, ms = 12000): Pr
 
 export async function fetchLiveOpportunities(params: {
   query: string;
+  regionHint?: JobRegion;
   enabledSources: JobSourceId[];
   apiKeys: JobApiKeys;
   resume: ResumeData;
 }): Promise<FetchJobsResult> {
-  const { query, enabledSources, apiKeys, resume } = params;
+  const { query, regionHint = 'All', enabledSources, apiKeys, resume } = params;
   const searchTerm = query.trim();
-  const effectiveQuery = searchTerm || resume.personal.targetRole || 'software';
+  const effectiveQuery = searchTerm || (regionHint === 'India' ? 'India developer' : resume.personal.targetRole !== 'Target Role / Position Title' ? resume.personal.targetRole : 'software');
   const sourcesSucceeded: string[] = [];
   const sourcesFailed: Array<{ source: string; reason: string }> = [];
   const collected: JobListing[] = [];
@@ -93,8 +125,8 @@ export async function fetchLiveOpportunities(params: {
       (async () => {
         try {
           const url = searchTerm
-            ? `https://remotive.com/api/remote-jobs?search=${encodeURIComponent(searchTerm)}&limit=24`
-            : `https://remotive.com/api/remote-jobs?limit=24`;
+            ? `https://remotive.com/api/remote-jobs?search=${encodeURIComponent(searchTerm)}&limit=25`
+            : `https://remotive.com/api/remote-jobs?limit=25`;
           const res = await fetchWithTimeout(url);
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           const data = await res.json();
@@ -104,11 +136,14 @@ export async function fetchLiveOpportunities(params: {
             const jobType = String(item.job_type ?? '');
             const tags = Array.isArray(item.tags) ? item.tags.slice(0, 6).map(String) : [];
             const title = String(item.title ?? 'Untitled Role');
+            const loc = String(item.candidate_required_location || 'Worldwide Remote');
             collected.push({
               id: `remotive-${item.id}`,
               title,
               company: String(item.company_name ?? 'Company'),
-              location: String(item.candidate_required_location || 'Worldwide Remote'),
+              location: loc,
+              region: inferRegion(loc, title, desc, true),
+              experienceLevel: inferExperienceLevel(title, desc),
               category: inferCategory(`${jobType} ${title} ${desc}`, jobType.includes('contract') ? 'Contract' : 'Full-Time'),
               domain: inferDomain(title, tags, desc),
               remote: true,
@@ -140,23 +175,27 @@ export async function fetchLiveOpportunities(params: {
           const qWords = searchTerm.toLowerCase().split(/\s+/).filter((w) => w.length > 2);
           const filtered = qWords.length
             ? list.filter((item: Record<string, unknown>) => {
-                const hay = `${item.title ?? ''} ${item.description ?? ''} ${(Array.isArray(item.tags) ? item.tags.join(' ') : '')}`.toLowerCase();
+                const hay = `${item.title ?? ''} ${item.description ?? ''} ${item.location ?? ''} ${(Array.isArray(item.tags) ? item.tags.join(' ') : '')}`.toLowerCase();
                 return qWords.some((w) => hay.includes(w));
               })
             : list;
-          for (const item of (filtered.length ? filtered : list).slice(0, 24)) {
+          for (const item of (filtered.length ? filtered : list).slice(0, 25)) {
             const desc = stripHtml(String(item.description ?? ''));
             const types = Array.isArray(item.job_types) ? item.job_types.join(' ') : '';
             const tags = Array.isArray(item.tags) ? item.tags.slice(0, 6).map(String) : [];
             const title = String(item.title ?? 'Role');
+            const loc = String(item.location || (item.remote ? 'Remote' : 'Global'));
+            const isRem = Boolean(item.remote);
             collected.push({
               id: `arbeit-${item.slug}`,
               title,
               company: String(item.company_name ?? 'Employer'),
-              location: String(item.location || (item.remote ? 'Remote' : 'Global')),
+              location: loc,
+              region: inferRegion(loc, title, desc, isRem),
+              experienceLevel: inferExperienceLevel(title, desc),
               category: inferCategory(`${types} ${title} ${desc}`),
               domain: inferDomain(title, tags, desc),
-              remote: Boolean(item.remote),
+              remote: isRem,
               publishedAt: item.created_at ? new Date(Number(item.created_at) * 1000).toISOString().slice(0, 10) : '',
               source: 'arbeitnow',
               sourceLabel: 'Arbeitnow',
@@ -177,7 +216,7 @@ export async function fetchLiveOpportunities(params: {
     tasks.push(
       (async () => {
         try {
-          const res = await fetchWithTimeout('https://himalayas.app/jobs/api?limit=24');
+          const res = await fetchWithTimeout('https://himalayas.app/jobs/api?limit=25');
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           const data = await res.json();
           const list = Array.isArray(data?.jobs) ? data.jobs : [];
@@ -195,6 +234,8 @@ export async function fetchLiveOpportunities(params: {
               title,
               company: String(item.companyName ?? 'Employer'),
               location: loc,
+              region: inferRegion(loc, title, desc, true),
+              experienceLevel: inferExperienceLevel(title, desc),
               category: inferCategory(`${item.employmentType ?? ''} ${title} ${desc}`),
               domain: inferDomain(title, tags, desc),
               remote: true,
@@ -220,7 +261,8 @@ export async function fetchLiveOpportunities(params: {
       (async () => {
         try {
           const tag = searchTerm ? `&tag=${encodeURIComponent(searchTerm.split(' ')[0])}` : '';
-          const url = `https://jobicy.com/api/v2/remote-jobs?count=20${tag}`;
+          const geo = regionHint === 'India' ? '&geo=india' : '';
+          const url = `https://jobicy.com/api/v2/remote-jobs?count=20${tag}${geo}`;
           const res = await fetchWithTimeout(url);
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           const data = await res.json();
@@ -230,11 +272,14 @@ export async function fetchLiveOpportunities(params: {
             const jt = Array.isArray(item.jobType) ? item.jobType.join(' ') : String(item.jobType ?? '');
             const tags = Array.isArray(item.jobIndustry) ? item.jobIndustry.slice(0, 4).map(String) : [];
             const title = String(item.jobTitle ?? 'Role');
+            const loc = String(item.jobGeo || 'Remote');
             collected.push({
               id: `jobicy-${item.id}`,
               title,
               company: String(item.companyName ?? 'Employer'),
-              location: String(item.jobGeo || 'Remote'),
+              location: loc,
+              region: inferRegion(loc, title, desc, true),
+              experienceLevel: inferExperienceLevel(title, desc),
               category: inferCategory(`${jt} ${title} ${desc}`, /contract|freelance/i.test(jt) ? 'Contract' : 'Full-Time'),
               domain: inferDomain(title, tags, desc),
               remote: true,
@@ -273,7 +318,7 @@ export async function fetchLiveOpportunities(params: {
                 return qWords.some((w) => hay.includes(w));
               })
             : list;
-          for (const item of (filtered.length ? filtered : list).slice(0, 16)) {
+          for (const item of (filtered.length ? filtered : list).slice(0, 18)) {
             const desc = stripHtml(String(item.contents ?? ''));
             const locs = Array.isArray(item.locations)
               ? item.locations.map((l: { name?: string }) => l.name).filter(Boolean).join(', ')
@@ -282,14 +327,17 @@ export async function fetchLiveOpportunities(params: {
               ? item.categories.slice(0, 4).map((c: { name: string }) => c.name)
               : [];
             const title = String(item.name ?? 'Role');
+            const isRem = /remote|flexible/i.test(locs);
             collected.push({
               id: `muse-${item.id}`,
               title,
               company: String(item.company?.name ?? 'Employer'),
               location: locs || 'Remote / Hybrid',
+              region: inferRegion(locs, title, desc, isRem),
+              experienceLevel: inferExperienceLevel(title, desc),
               category: inferCategory(`${title} ${desc}`),
               domain: inferDomain(title, tags, desc),
-              remote: /remote|flexible/i.test(locs),
+              remote: isRem,
               publishedAt: String(item.publication_date ?? '').slice(0, 10),
               source: 'themuse',
               sourceLabel: 'The Muse',
@@ -328,12 +376,15 @@ export async function fetchLiveOpportunities(params: {
             const duties = d.UserArea?.Details?.MajorDuties?.join('\n') ?? '';
             const title = String(d.PositionTitle ?? 'Federal Position');
             const desc = `${qual}\n\n${duties}`.trim();
+            const loc = String(d.PositionLocationDisplay ?? 'United States');
             const tags = ['Federal', 'Government', d.PositionSchedule?.[0]?.Name].filter(Boolean) as string[];
             collected.push({
               id: `usajobs-${entry.MatchedObjectId}`,
               title,
               company: String(d.OrganizationName ?? d.DepartmentName ?? 'US Federal Government'),
-              location: String(d.PositionLocationDisplay ?? 'United States'),
+              location: loc,
+              region: 'International',
+              experienceLevel: inferExperienceLevel(title, desc),
               category: 'Government',
               domain: inferDomain(title, tags, desc),
               remote: Boolean(d.UserArea?.Details?.TeleworkEligible),
@@ -356,13 +407,13 @@ export async function fetchLiveOpportunities(params: {
     );
   }
 
-  // Optional BYOK: Adzuna Free Global Jobs API
+  // Optional BYOK: Adzuna Free Global & India Jobs API (country 'in', 'us', 'gb', etc.)
   if (enabledSources.includes('adzuna') && apiKeys.adzunaAppId && apiKeys.adzunaAppKey) {
     tasks.push(
       (async () => {
         try {
-          const country = apiKeys.adzunaCountry || 'us';
-          const url = `https://api.adzuna.com/v1/api/jobs/${encodeURIComponent(country)}/search/1?app_id=${encodeURIComponent(apiKeys.adzunaAppId)}&app_key=${encodeURIComponent(apiKeys.adzunaAppKey)}&results_per_page=18&what=${encodeURIComponent(effectiveQuery)}`;
+          const country = regionHint === 'India' ? 'in' : apiKeys.adzunaCountry || 'in';
+          const url = `https://api.adzuna.com/v1/api/jobs/${encodeURIComponent(country)}/search/1?app_id=${encodeURIComponent(apiKeys.adzunaAppId)}&app_key=${encodeURIComponent(apiKeys.adzunaAppKey)}&results_per_page=20&what=${encodeURIComponent(effectiveQuery)}`;
           const res = await fetchWithTimeout(url);
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           const data = await res.json();
@@ -370,25 +421,29 @@ export async function fetchLiveOpportunities(params: {
           for (const item of list) {
             const desc = stripHtml(String(item.description ?? ''));
             const title = String(item.title ?? 'Role');
+            const loc = String(item.location?.display_name ?? country.toUpperCase());
             const tags = item.category?.label ? [String(item.category.label)] : [];
+            const isRem = /remote/i.test(`${title} ${desc}`);
             collected.push({
               id: `adzuna-${item.id}`,
               title,
               company: String(item.company?.display_name ?? 'Employer'),
-              location: String(item.location?.display_name ?? country.toUpperCase()),
+              location: loc,
+              region: country === 'in' ? 'India' : inferRegion(loc, title, desc, isRem),
+              experienceLevel: inferExperienceLevel(title, desc),
               category: inferCategory(`${item.contract_type ?? ''} ${title} ${desc}`),
               domain: inferDomain(title, tags, desc),
-              remote: /remote/i.test(`${title} ${desc}`),
+              remote: isRem,
               salary: item.salary_min ? `${Math.round(item.salary_min)}–${Math.round(item.salary_max ?? item.salary_min)}` : undefined,
               publishedAt: String(item.created ?? '').slice(0, 10),
               source: 'adzuna',
-              sourceLabel: 'Adzuna',
+              sourceLabel: `Adzuna (${country.toUpperCase()})`,
               url: String(item.redirect_url ?? ''),
               tags,
               descriptionText: desc,
             });
           }
-          sourcesSucceeded.push('Adzuna');
+          sourcesSucceeded.push(`Adzuna (${country.toUpperCase()})`);
         } catch (e) {
           sourcesFailed.push({ source: 'Adzuna', reason: e instanceof Error ? e.message : 'Fetch error' });
         }
@@ -396,12 +451,13 @@ export async function fetchLiveOpportunities(params: {
     );
   }
 
-  // Optional BYOK: RapidAPI JSearch (Aggregates LinkedIn, Indeed, Glassdoor, ZipRecruiter)
+  // Optional BYOK: RapidAPI JSearch (Aggregates LinkedIn, Indeed, Glassdoor for India & Global)
   if (enabledSources.includes('jsearch') && apiKeys.rapidApiJSearchKey) {
     tasks.push(
       (async () => {
         try {
-          const url = `https://jsearch.p.rapidapi.com/search?query=${encodeURIComponent(effectiveQuery)}&page=1&num_pages=1`;
+          const jQuery = regionHint === 'India' && !/india/i.test(effectiveQuery) ? `${effectiveQuery} in India` : effectiveQuery;
+          const url = `https://jsearch.p.rapidapi.com/search?query=${encodeURIComponent(jQuery)}&page=1&num_pages=1`;
           const res = await fetchWithTimeout(url, {
             headers: {
               'X-RapidAPI-Key': apiKeys.rapidApiJSearchKey,
@@ -414,15 +470,19 @@ export async function fetchLiveOpportunities(params: {
           for (const item of list) {
             const desc = String(item.job_description ?? '');
             const title = String(item.job_title ?? 'Role');
+            const loc = [item.job_city, item.job_state, item.job_country].filter(Boolean).join(', ') || 'Global';
             const tags = [item.job_employment_type, item.job_publisher].filter(Boolean) as string[];
+            const isRem = Boolean(item.job_is_remote);
             collected.push({
               id: `jsearch-${item.job_id}`,
               title,
               company: String(item.employer_name ?? 'Employer'),
-              location: [item.job_city, item.job_state, item.job_country].filter(Boolean).join(', ') || 'Global',
+              location: loc,
+              region: inferRegion(loc, title, desc, isRem),
+              experienceLevel: inferExperienceLevel(title, desc),
               category: inferCategory(`${item.job_employment_type ?? ''} ${title} ${desc}`),
               domain: inferDomain(title, tags, desc),
-              remote: Boolean(item.job_is_remote),
+              remote: isRem,
               publishedAt: String(item.job_posted_at_datetime_utc ?? '').slice(0, 10),
               source: 'jsearch',
               sourceLabel: `JSearch (${item.job_publisher ?? 'Aggregated'})`,
@@ -441,7 +501,6 @@ export async function fetchLiveOpportunities(params: {
 
   await Promise.all(tasks);
 
-  // Deduplicate by title+company and score every job against current resume
   const seen = new Set<string>();
   const scored: JobListing[] = [];
   for (const job of collected) {
