@@ -1,0 +1,140 @@
+@import "tailwindcss";
+
+:root {
+  --sw-canvas: #f0f0e8;
+  --sw-paper: #f7f7f2;
+  --sw-panel: #e5e5dd;
+  --sw-panel-hover: #d8d8cf;
+  --sw-white: #ffffff;
+  --sw-ink: #0a0a0a;
+  --sw-ink-soft: #353942;
+  --sw-steel: #5f646e;
+  --sw-primary: #1d4ed8;
+  --sw-primary-hover: #1e40af;
+  --sw-success: #127e3b;
+  --sw-warning: #d95d08;
+  --sw-danger: #c81e1e;
+  --sw-highlight: #fff085;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--sw-canvas);
+  color: var(--sw-ink);
+  font-family: 'IBM Plex Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-mono-tech {
+  font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* Industrialist Swiss surface & hard-offset shadow primitives */
+.swiss-card {
+  background: var(--sw-white);
+  border: 2px solid var(--sw-ink);
+  box-shadow: 3px 3px 0 var(--sw-ink);
+}
+
+.swiss-card-sm {
+  background: var(--sw-white);
+  border: 1.5px solid var(--sw-ink);
+  box-shadow: 2px 2px 0 var(--sw-ink);
+}
+
+.swiss-btn {
+  border: 1.5px solid var(--sw-ink);
+  box-shadow: 2px 2px 0 var(--sw-ink);
+  transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.12s ease;
+  cursor: pointer;
+}
+
+.swiss-btn:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 var(--sw-ink);
+}
+
+.swiss-btn:active:not(:disabled) {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--sw-ink);
+}
+
+.swiss-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.swiss-input {
+  width: 100%;
+  background: var(--sw-white);
+  border: 1.5px solid var(--sw-ink);
+  padding: 0.45rem 0.65rem;
+  font-size: 0.875rem;
+  color: var(--sw-ink);
+  transition: box-shadow 0.12s ease, border-color 0.12s ease;
+}
+
+.swiss-input:focus {
+  outline: none;
+  border-color: var(--sw-primary);
+  box-shadow: 2px 2px 0 var(--sw-primary);
+}
+
+/* Custom crisp scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--sw-panel);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--sw-steel);
+  border: 1px solid var(--sw-ink);
+}
+
+/* Print & PDF export rules — isolates ONLY #resume-print-root cleanly */
+@page {
+  margin: 0;
+}
+
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only-sheet {
+    position: static !important;
+    transform: none !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+    border: none !important;
+    width: 100% !important;
+  }
+
+  .resume-page-sheet {
+    box-shadow: none !important;
+    border: none !important;
+    margin: 0 !important;
+    page-break-after: auto;
+    break-inside: avoid-page;
+  }
+
+  [data-no-break="true"] {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}
