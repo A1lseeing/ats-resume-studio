@@ -1,4 +1,14 @@
-export type JobCategory = 'All' | 'Full-Time' | 'Contract' | 'Freelance' | 'Government';
+export type JobCategory = 'All' | 'Full-Time' | 'Contract' | 'Freelance' | 'Government' | 'Internship';
+
+export type JobDomain =
+  | 'All'
+  | 'Software & Cloud'
+  | 'Data & AI'
+  | 'Product & Design'
+  | 'Operations & Policy'
+  | 'Marketing & Growth'
+  | 'Consulting'
+  | 'General';
 
 export type JobSourceId =
   | 'remotive'
@@ -17,6 +27,7 @@ export interface JobListing {
   company: string;
   location: string;
   category: Exclude<JobCategory, 'All'>;
+  domain: Exclude<JobDomain, 'All'>;
   remote: boolean;
   salary?: string;
   publishedAt: string;

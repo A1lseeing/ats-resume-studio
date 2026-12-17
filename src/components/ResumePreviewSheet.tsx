@@ -366,7 +366,7 @@ export const ResumePreviewSheet: React.FC<ResumePreviewSheetProps> = ({ resume, 
     <div
       id="resume-print-root"
       ref={sheetRef}
-      className="resume-page-sheet mx-auto bg-white text-neutral-900 shadow-[4px_4px_0_#000] border-2 border-black"
+      className="resume-page-sheet mx-auto bg-white text-neutral-900 shadow-[0_12px_36px_-8px_rgba(15,23,42,0.22)] ring-1 ring-slate-200"
       style={{
         width: `${pageWidthMm}mm`,
         minHeight: `${pageMinHeightMm}mm`,

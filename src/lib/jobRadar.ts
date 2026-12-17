@@ -1,5 +1,5 @@
 import { computeAtsAnalysis } from './atsEngine';
-import type { JobApiKeys, JobCategory, JobListing, JobSourceId } from '../types/jobs';
+import type { JobApiKeys, JobCategory, JobDomain, JobListing, JobSourceId } from '../types/jobs';
 import type { ResumeData } from '../types/resume';
 
 function stripHtml(html: string): string {
@@ -19,16 +19,42 @@ function stripHtml(html: string): string {
 
 function inferCategory(text: string, fallback: Exclude<JobCategory, 'All'> = 'Full-Time'): Exclude<JobCategory, 'All'> {
   const low = text.toLowerCase();
+  if (/\b(intern|internship|trainee|apprentice)\b/i.test(low)) {
+    return 'Internship';
+  }
   if (/\b(federal|government|civil service|ministry|municipality|public sector|gs-\d+|state of )\b/i.test(low)) {
     return 'Government';
   }
   if (/\b(freelance|freelancer|upwork|independent contractor|gig)\b/i.test(low)) {
     return 'Freelance';
   }
-  if (/\b(contract|contractor|c2c|1099|fixed-term|temporary|consulting)\b/i.test(low)) {
+  if (/\b(contract|contractor|c2c|1099|fixed-term|temporary)\b/i.test(low)) {
     return 'Contract';
   }
   return fallback;
+}
+
+function inferDomain(title: string, tags: string[], desc: string): Exclude<JobDomain, 'All'> {
+  const hay = `${title} ${tags.join(' ')} ${desc.slice(0, 500)}`.toLowerCase();
+  if (/\b(data scientist|machine learning|ml|ai |llm|analytics|data engineer|python|sql|bi )\b/.test(hay)) {
+    return 'Data & AI';
+  }
+  if (/\b(product manager|ux|ui|designer|figma|product design|researcher)\b/.test(hay)) {
+    return 'Product & Design';
+  }
+  if (/\b(marketing|seo|growth|content|social media|copywriter|brand|sales)\b/.test(hay)) {
+    return 'Marketing & Growth';
+  }
+  if (/\b(consultant|advisory|fractional|strategy|audit)\b/.test(hay)) {
+    return 'Consulting';
+  }
+  if (/\b(operations|policy|procurement|compliance|hr|people|finance|legal|program manager)\b/.test(hay)) {
+    return 'Operations & Policy';
+  }
+  if (/\b(software|engineer|developer|react|typescript|frontend|backend|fullstack|devops|cloud|kubernetes|aws|node)\b/.test(hay)) {
+    return 'Software & Cloud';
+  }
+  return 'General';
 }
 
 export interface FetchJobsResult {
@@ -49,13 +75,13 @@ async function fetchWithTimeout(url: string, init?: RequestInit, ms = 12000): Pr
 
 export async function fetchLiveOpportunities(params: {
   query: string;
-  category: JobCategory;
   enabledSources: JobSourceId[];
   apiKeys: JobApiKeys;
   resume: ResumeData;
 }): Promise<FetchJobsResult> {
-  const { query, category, enabledSources, apiKeys, resume } = params;
-  const searchTerm = (query || resume.personal.targetRole || 'software engineer').trim();
+  const { query, enabledSources, apiKeys, resume } = params;
+  const searchTerm = query.trim();
+  const effectiveQuery = searchTerm || resume.personal.targetRole || 'software';
   const sourcesSucceeded: string[] = [];
   const sourcesFailed: Array<{ source: string; reason: string }> = [];
   const collected: JobListing[] = [];
@@ -66,7 +92,9 @@ export async function fetchLiveOpportunities(params: {
     tasks.push(
       (async () => {
         try {
-          const url = `https://remotive.com/api/remote-jobs?search=${encodeURIComponent(searchTerm)}&limit=18`;
+          const url = searchTerm
+            ? `https://remotive.com/api/remote-jobs?search=${encodeURIComponent(searchTerm)}&limit=24`
+            : `https://remotive.com/api/remote-jobs?limit=24`;
           const res = await fetchWithTimeout(url);
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           const data = await res.json();
@@ -74,19 +102,22 @@ export async function fetchLiveOpportunities(params: {
           for (const item of list) {
             const desc = stripHtml(String(item.description ?? ''));
             const jobType = String(item.job_type ?? '');
+            const tags = Array.isArray(item.tags) ? item.tags.slice(0, 6).map(String) : [];
+            const title = String(item.title ?? 'Untitled Role');
             collected.push({
               id: `remotive-${item.id}`,
-              title: String(item.title ?? 'Untitled Role'),
+              title,
               company: String(item.company_name ?? 'Company'),
               location: String(item.candidate_required_location || 'Worldwide Remote'),
-              category: inferCategory(`${jobType} ${item.title} ${desc}`, jobType.includes('contract') ? 'Contract' : 'Full-Time'),
+              category: inferCategory(`${jobType} ${title} ${desc}`, jobType.includes('contract') ? 'Contract' : 'Full-Time'),
+              domain: inferDomain(title, tags, desc),
               remote: true,
               salary: item.salary ? String(item.salary) : undefined,
               publishedAt: String(item.publication_date ?? '').slice(0, 10),
               source: 'remotive',
               sourceLabel: 'Remotive',
-              url: String(item.url ?? 'https://remotive.com'),
-              tags: Array.isArray(item.tags) ? item.tags.slice(0, 5).map(String) : [],
+              url: String(item.url ?? ''),
+              tags,
               descriptionText: desc,
             });
           }
@@ -107,26 +138,30 @@ export async function fetchLiveOpportunities(params: {
           const data = await res.json();
           const list = Array.isArray(data?.data) ? data.data : [];
           const qWords = searchTerm.toLowerCase().split(/\s+/).filter((w) => w.length > 2);
-          const filtered = list.filter((item: Record<string, unknown>) => {
-            if (qWords.length === 0) return true;
-            const hay = `${item.title ?? ''} ${item.description ?? ''} ${(Array.isArray(item.tags) ? item.tags.join(' ') : '')}`.toLowerCase();
-            return qWords.some((w) => hay.includes(w));
-          });
-          for (const item of filtered.slice(0, 18)) {
+          const filtered = qWords.length
+            ? list.filter((item: Record<string, unknown>) => {
+                const hay = `${item.title ?? ''} ${item.description ?? ''} ${(Array.isArray(item.tags) ? item.tags.join(' ') : '')}`.toLowerCase();
+                return qWords.some((w) => hay.includes(w));
+              })
+            : list;
+          for (const item of (filtered.length ? filtered : list).slice(0, 24)) {
             const desc = stripHtml(String(item.description ?? ''));
             const types = Array.isArray(item.job_types) ? item.job_types.join(' ') : '';
+            const tags = Array.isArray(item.tags) ? item.tags.slice(0, 6).map(String) : [];
+            const title = String(item.title ?? 'Role');
             collected.push({
               id: `arbeit-${item.slug}`,
-              title: String(item.title ?? 'Role'),
+              title,
               company: String(item.company_name ?? 'Employer'),
               location: String(item.location || (item.remote ? 'Remote' : 'Global')),
-              category: inferCategory(`${types} ${item.title} ${desc}`),
+              category: inferCategory(`${types} ${title} ${desc}`),
+              domain: inferDomain(title, tags, desc),
               remote: Boolean(item.remote),
               publishedAt: item.created_at ? new Date(Number(item.created_at) * 1000).toISOString().slice(0, 10) : '',
               source: 'arbeitnow',
               sourceLabel: 'Arbeitnow',
-              url: String(item.url ?? 'https://www.arbeitnow.com'),
-              tags: Array.isArray(item.tags) ? item.tags.slice(0, 5).map(String) : [],
+              url: String(item.url ?? ''),
+              tags,
               descriptionText: desc,
             });
           }
@@ -138,11 +173,54 @@ export async function fetchLiveOpportunities(params: {
     );
   }
 
+  if (enabledSources.includes('himalayas')) {
+    tasks.push(
+      (async () => {
+        try {
+          const res = await fetchWithTimeout('https://himalayas.app/jobs/api?limit=24');
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          const list = Array.isArray(data?.jobs) ? data.jobs : [];
+          for (const item of list) {
+            const desc = stripHtml(String(item.description ?? item.excerpt ?? ''));
+            const title = String(item.title ?? 'Role');
+            const tags = Array.isArray(item.categories) ? item.categories.slice(0, 5).map(String) : [];
+            const loc = Array.isArray(item.locationRestrictions) && item.locationRestrictions.length
+              ? item.locationRestrictions.join(', ')
+              : 'Worldwide Remote';
+            const minSal = item.minSalary ? Number(item.minSalary) : 0;
+            const maxSal = item.maxSalary ? Number(item.maxSalary) : 0;
+            collected.push({
+              id: `himalayas-${item.guid || title}-${item.companyName}`,
+              title,
+              company: String(item.companyName ?? 'Employer'),
+              location: loc,
+              category: inferCategory(`${item.employmentType ?? ''} ${title} ${desc}`),
+              domain: inferDomain(title, tags, desc),
+              remote: true,
+              salary: minSal || maxSal ? `${item.currency ?? 'USD'} ${minSal || maxSal}${maxSal && maxSal !== minSal ? `–${maxSal}` : ''}` : undefined,
+              publishedAt: item.pubDate ? new Date(Number(item.pubDate) * 1000).toISOString().slice(0, 10) : '',
+              source: 'himalayas',
+              sourceLabel: 'Himalayas',
+              url: String(item.applicationLink ?? ''),
+              tags,
+              descriptionText: desc,
+            });
+          }
+          sourcesSucceeded.push('Himalayas');
+        } catch (e) {
+          sourcesFailed.push({ source: 'Himalayas', reason: e instanceof Error ? e.message : 'Fetch error' });
+        }
+      })()
+    );
+  }
+
   if (enabledSources.includes('jobicy')) {
     tasks.push(
       (async () => {
         try {
-          const url = `https://jobicy.com/api/v2/remote-jobs?count=15&tag=${encodeURIComponent(searchTerm.split(' ')[0] || 'dev')}`;
+          const tag = searchTerm ? `&tag=${encodeURIComponent(searchTerm.split(' ')[0])}` : '';
+          const url = `https://jobicy.com/api/v2/remote-jobs?count=20${tag}`;
           const res = await fetchWithTimeout(url);
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           const data = await res.json();
@@ -150,12 +228,15 @@ export async function fetchLiveOpportunities(params: {
           for (const item of list) {
             const desc = stripHtml(String(item.jobDescription ?? item.jobExcerpt ?? ''));
             const jt = Array.isArray(item.jobType) ? item.jobType.join(' ') : String(item.jobType ?? '');
+            const tags = Array.isArray(item.jobIndustry) ? item.jobIndustry.slice(0, 4).map(String) : [];
+            const title = String(item.jobTitle ?? 'Role');
             collected.push({
               id: `jobicy-${item.id}`,
-              title: String(item.jobTitle ?? 'Role'),
+              title,
               company: String(item.companyName ?? 'Employer'),
               location: String(item.jobGeo || 'Remote'),
-              category: inferCategory(`${jt} ${item.jobTitle} ${desc}`, /contract|freelance/i.test(jt) ? 'Contract' : 'Full-Time'),
+              category: inferCategory(`${jt} ${title} ${desc}`, /contract|freelance/i.test(jt) ? 'Contract' : 'Full-Time'),
+              domain: inferDomain(title, tags, desc),
               remote: true,
               salary:
                 item.annualSalaryMin && item.annualSalaryMax
@@ -164,8 +245,8 @@ export async function fetchLiveOpportunities(params: {
               publishedAt: String(item.pubDate ?? '').slice(0, 10),
               source: 'jobicy',
               sourceLabel: 'Jobicy',
-              url: String(item.url ?? 'https://jobicy.com'),
-              tags: Array.isArray(item.jobIndustry) ? item.jobIndustry.slice(0, 4).map(String) : [],
+              url: String(item.url ?? ''),
+              tags,
               descriptionText: desc,
             });
           }
@@ -186,26 +267,34 @@ export async function fetchLiveOpportunities(params: {
           const data = await res.json();
           const list = Array.isArray(data?.results) ? data.results : [];
           const qWords = searchTerm.toLowerCase().split(/\s+/).filter((w) => w.length > 2);
-          const filtered = list.filter((item: Record<string, unknown>) => {
-            if (qWords.length === 0) return true;
-            const hay = `${item.name ?? ''} ${item.contents ?? ''}`.toLowerCase();
-            return qWords.some((w) => hay.includes(w));
-          });
-          for (const item of (filtered.length ? filtered : list).slice(0, 12)) {
+          const filtered = qWords.length
+            ? list.filter((item: Record<string, unknown>) => {
+                const hay = `${item.name ?? ''} ${item.contents ?? ''}`.toLowerCase();
+                return qWords.some((w) => hay.includes(w));
+              })
+            : list;
+          for (const item of (filtered.length ? filtered : list).slice(0, 16)) {
             const desc = stripHtml(String(item.contents ?? ''));
-            const locs = Array.isArray(item.locations) ? item.locations.map((l: { name?: string }) => l.name).filter(Boolean).join(', ') : 'Multiple';
+            const locs = Array.isArray(item.locations)
+              ? item.locations.map((l: { name?: string }) => l.name).filter(Boolean).join(', ')
+              : 'Multiple';
+            const tags = Array.isArray(item.categories)
+              ? item.categories.slice(0, 4).map((c: { name: string }) => c.name)
+              : [];
+            const title = String(item.name ?? 'Role');
             collected.push({
               id: `muse-${item.id}`,
-              title: String(item.name ?? 'Role'),
+              title,
               company: String(item.company?.name ?? 'Employer'),
               location: locs || 'Remote / Hybrid',
-              category: inferCategory(`${item.name} ${desc}`),
+              category: inferCategory(`${title} ${desc}`),
+              domain: inferDomain(title, tags, desc),
               remote: /remote|flexible/i.test(locs),
               publishedAt: String(item.publication_date ?? '').slice(0, 10),
               source: 'themuse',
               sourceLabel: 'The Muse',
-              url: String(item.refs?.landing_page ?? 'https://www.themuse.com'),
-              tags: Array.isArray(item.categories) ? item.categories.slice(0, 4).map((c: { name: string }) => c.name) : [],
+              url: String(item.refs?.landing_page ?? ''),
+              tags,
               descriptionText: desc,
             });
           }
@@ -222,7 +311,7 @@ export async function fetchLiveOpportunities(params: {
     tasks.push(
       (async () => {
         try {
-          const url = `https://data.usajobs.gov/api/search?Keyword=${encodeURIComponent(searchTerm)}&ResultsPerPage=15`;
+          const url = `https://data.usajobs.gov/api/search?Keyword=${encodeURIComponent(effectiveQuery)}&ResultsPerPage=18`;
           const res = await fetchWithTimeout(url, {
             headers: {
               Host: 'data.usajobs.gov',
@@ -237,12 +326,16 @@ export async function fetchLiveOpportunities(params: {
             const d = entry.MatchedObjectDescriptor ?? {};
             const qual = d.QualificationSummary ?? '';
             const duties = d.UserArea?.Details?.MajorDuties?.join('\n') ?? '';
+            const title = String(d.PositionTitle ?? 'Federal Position');
+            const desc = `${qual}\n\n${duties}`.trim();
+            const tags = ['Federal', 'Government', d.PositionSchedule?.[0]?.Name].filter(Boolean) as string[];
             collected.push({
               id: `usajobs-${entry.MatchedObjectId}`,
-              title: String(d.PositionTitle ?? 'Federal Position'),
+              title,
               company: String(d.OrganizationName ?? d.DepartmentName ?? 'US Federal Government'),
               location: String(d.PositionLocationDisplay ?? 'United States'),
               category: 'Government',
+              domain: inferDomain(title, tags, desc),
               remote: Boolean(d.UserArea?.Details?.TeleworkEligible),
               salary: d.PositionRemuneration?.[0]?.MinimumRange
                 ? `$${d.PositionRemuneration[0].MinimumRange}–$${d.PositionRemuneration[0].MaximumRange}`
@@ -250,9 +343,9 @@ export async function fetchLiveOpportunities(params: {
               publishedAt: String(d.PublicationStartDate ?? '').slice(0, 10),
               source: 'usajobs',
               sourceLabel: 'USAJOBS (Gov)',
-              url: String(d.PositionURI ?? 'https://www.usajobs.gov'),
-              tags: ['Federal', 'Government', d.PositionSchedule?.[0]?.Name].filter(Boolean) as string[],
-              descriptionText: `${qual}\n\n${duties}`.trim(),
+              url: String(d.PositionURI ?? ''),
+              tags,
+              descriptionText: desc,
             });
           }
           sourcesSucceeded.push('USAJOBS');
@@ -269,26 +362,29 @@ export async function fetchLiveOpportunities(params: {
       (async () => {
         try {
           const country = apiKeys.adzunaCountry || 'us';
-          const url = `https://api.adzuna.com/v1/api/jobs/${encodeURIComponent(country)}/search/1?app_id=${encodeURIComponent(apiKeys.adzunaAppId)}&app_key=${encodeURIComponent(apiKeys.adzunaAppKey)}&results_per_page=15&what=${encodeURIComponent(searchTerm)}`;
+          const url = `https://api.adzuna.com/v1/api/jobs/${encodeURIComponent(country)}/search/1?app_id=${encodeURIComponent(apiKeys.adzunaAppId)}&app_key=${encodeURIComponent(apiKeys.adzunaAppKey)}&results_per_page=18&what=${encodeURIComponent(effectiveQuery)}`;
           const res = await fetchWithTimeout(url);
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           const data = await res.json();
           const list = Array.isArray(data?.results) ? data.results : [];
           for (const item of list) {
             const desc = stripHtml(String(item.description ?? ''));
+            const title = String(item.title ?? 'Role');
+            const tags = item.category?.label ? [String(item.category.label)] : [];
             collected.push({
               id: `adzuna-${item.id}`,
-              title: String(item.title ?? 'Role'),
+              title,
               company: String(item.company?.display_name ?? 'Employer'),
               location: String(item.location?.display_name ?? country.toUpperCase()),
-              category: inferCategory(`${item.contract_type ?? ''} ${item.title} ${desc}`),
-              remote: /remote/i.test(`${item.title} ${desc}`),
+              category: inferCategory(`${item.contract_type ?? ''} ${title} ${desc}`),
+              domain: inferDomain(title, tags, desc),
+              remote: /remote/i.test(`${title} ${desc}`),
               salary: item.salary_min ? `${Math.round(item.salary_min)}–${Math.round(item.salary_max ?? item.salary_min)}` : undefined,
               publishedAt: String(item.created ?? '').slice(0, 10),
               source: 'adzuna',
               sourceLabel: 'Adzuna',
-              url: String(item.redirect_url ?? 'https://www.adzuna.com'),
-              tags: item.category?.label ? [String(item.category.label)] : [],
+              url: String(item.redirect_url ?? ''),
+              tags,
               descriptionText: desc,
             });
           }
@@ -305,7 +401,7 @@ export async function fetchLiveOpportunities(params: {
     tasks.push(
       (async () => {
         try {
-          const url = `https://jsearch.p.rapidapi.com/search?query=${encodeURIComponent(searchTerm)}&page=1&num_pages=1`;
+          const url = `https://jsearch.p.rapidapi.com/search?query=${encodeURIComponent(effectiveQuery)}&page=1&num_pages=1`;
           const res = await fetchWithTimeout(url, {
             headers: {
               'X-RapidAPI-Key': apiKeys.rapidApiJSearchKey,
@@ -317,22 +413,25 @@ export async function fetchLiveOpportunities(params: {
           const list = Array.isArray(data?.data) ? data.data : [];
           for (const item of list) {
             const desc = String(item.job_description ?? '');
+            const title = String(item.job_title ?? 'Role');
+            const tags = [item.job_employment_type, item.job_publisher].filter(Boolean) as string[];
             collected.push({
               id: `jsearch-${item.job_id}`,
-              title: String(item.job_title ?? 'Role'),
+              title,
               company: String(item.employer_name ?? 'Employer'),
               location: [item.job_city, item.job_state, item.job_country].filter(Boolean).join(', ') || 'Global',
-              category: inferCategory(`${item.job_employment_type ?? ''} ${item.job_title} ${desc}`),
+              category: inferCategory(`${item.job_employment_type ?? ''} ${title} ${desc}`),
+              domain: inferDomain(title, tags, desc),
               remote: Boolean(item.job_is_remote),
               publishedAt: String(item.job_posted_at_datetime_utc ?? '').slice(0, 10),
               source: 'jsearch',
-              sourceLabel: `JSearch (${item.job_publisher ?? 'LinkedIn/Indeed'})`,
-              url: String(item.job_apply_link ?? 'https://www.linkedin.com/jobs'),
-              tags: [item.job_employment_type, item.job_publisher].filter(Boolean) as string[],
+              sourceLabel: `JSearch (${item.job_publisher ?? 'Aggregated'})`,
+              url: String(item.job_apply_link ?? ''),
+              tags,
               descriptionText: desc,
             });
           }
-          sourcesSucceeded.push('JSearch (LinkedIn/Indeed)');
+          sourcesSucceeded.push('JSearch');
         } catch (e) {
           sourcesFailed.push({ source: 'JSearch', reason: e instanceof Error ? e.message : 'Fetch error' });
         }
@@ -342,98 +441,18 @@ export async function fetchLiveOpportunities(params: {
 
   await Promise.all(tasks);
 
-  // Score every listing against user's current resume using zero-cost deterministic ATS engine
-  const scored = collected
-    .filter((j) => (category === 'All' ? true : j.category === category))
-    .map((job) => {
-      const ats = computeAtsAnalysis(resume, `${job.title}\n${job.tags.join(' ')}\n${job.descriptionText}`);
-      return { ...job, matchScore: ats.overallScore };
-    })
-    .sort((a, b) => (b.matchScore ?? 0) - (a.matchScore ?? 0));
+  // Deduplicate by title+company and score every job against current resume
+  const seen = new Set<string>();
+  const scored: JobListing[] = [];
+  for (const job of collected) {
+    const key = `${job.title.toLowerCase()}::${job.company.toLowerCase()}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const ats = computeAtsAnalysis(resume, `${job.title}\n${job.tags.join(' ')}\n${job.descriptionText}`);
+    scored.push({ ...job, matchScore: ats.overallScore });
+  }
+
+  scored.sort((a, b) => (b.matchScore ?? 0) - (a.matchScore ?? 0));
 
   return { jobs: scored, sourcesSucceeded, sourcesFailed };
-}
-
-export interface PortalLauncher {
-  name: string;
-  category: 'Major Boards' | 'Freelance & Contract' | 'Government & Public Sector';
-  description: string;
-  url: string;
-}
-
-export function buildPortalLaunchers(
-  resume: ResumeData,
-  customQuery: string,
-  locationFilter: string,
-  category: JobCategory
-): PortalLauncher[] {
-  const q = (customQuery || resume.personal.targetRole || resume.skills[0]?.items.slice(0, 2).join(' ') || 'software engineer').trim();
-  const loc = (locationFilter || resume.personal.location || '').split('(')[0].trim();
-  const eq = encodeURIComponent(q);
-  const eloc = encodeURIComponent(loc);
-
-  const all: PortalLauncher[] = [
-    {
-      name: 'LinkedIn Jobs',
-      category: 'Major Boards',
-      description: category === 'Contract' ? 'Filtered for Contract roles' : 'Live LinkedIn search from your profile',
-      url: `https://www.linkedin.com/jobs/search/?keywords=${eq}&location=${eloc}${category === 'Contract' ? '&f_JT=C' : ''}`,
-    },
-    {
-      name: 'Indeed',
-      category: 'Major Boards',
-      description: 'Global & local employer postings',
-      url: `https://www.indeed.com/jobs?q=${eq}&l=${eloc}${category === 'Contract' ? '&sc=0kf%3Ajt(contract)%3B' : ''}`,
-    },
-    {
-      name: 'Naukri / Wellfound',
-      category: 'Major Boards',
-      description: 'High-volume India & startup tech roles',
-      url: `https://www.naukri.com/${q.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-jobs`,
-    },
-    {
-      name: 'Upwork',
-      category: 'Freelance & Contract',
-      description: 'Hourly & fixed-price freelance contracts',
-      url: `https://www.upwork.com/nx/search/jobs/?q=${eq}`,
-    },
-    {
-      name: 'Freelancer.com',
-      category: 'Freelance & Contract',
-      description: 'Global freelance project bids',
-      url: `https://www.freelancer.com/jobs/?keyword=${eq}`,
-    },
-    {
-      name: 'Contra / Toptal',
-      category: 'Freelance & Contract',
-      description: 'Commission-free independent contract gigs',
-      url: `https://contra.com/search?q=${eq}`,
-    },
-    {
-      name: 'USAJOBS (Federal Gov)',
-      category: 'Government & Public Sector',
-      description: 'Official US Federal Civil Service listings',
-      url: `https://www.usajobs.gov/Search/Results?k=${eq}&l=${eloc}`,
-    },
-    {
-      name: 'India NCS (Govt Portal)',
-      category: 'Government & Public Sector',
-      description: 'National Career Service — Ministry of Labour & Employment',
-      url: `https://www.ncs.gov.in/Pages/Search.aspx?Keyword=${eq}`,
-    },
-    {
-      name: 'EU EURES / UK Civil Service',
-      category: 'Government & Public Sector',
-      description: 'European & public-sector opportunities',
-      url: `https://www.civilservicejobs.service.gov.uk/csr/index.cgi`,
-    },
-  ];
-
-  if (category === 'Freelance' || category === 'Contract') {
-    return all.sort((a, b) => (a.category === 'Freelance & Contract' ? -1 : b.category === 'Freelance & Contract' ? 1 : 0));
-  }
-  if (category === 'Government') {
-    return all.sort((a, b) => (a.category === 'Government & Public Sector' ? -1 : b.category === 'Government & Public Sector' ? 1 : 0));
-  }
-  return all;
 }

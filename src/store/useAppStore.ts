@@ -251,7 +251,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   setJobQuery: (jobQuery) => set({ jobQuery }),
   jobCategory: 'All',
   setJobCategory: (jobCategory) => set({ jobCategory }),
-  enabledJobSources: ['remotive', 'arbeitnow', 'jobicy', 'themuse'],
+  enabledJobSources: ['remotive', 'arbeitnow', 'himalayas', 'jobicy', 'themuse'],
   toggleJobSource: (src) =>
     set((state) => ({
       enabledJobSources: state.enabledJobSources.includes(src)

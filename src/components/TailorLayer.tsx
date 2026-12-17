@@ -25,7 +25,7 @@ Requirements:
 - Plus: AWS Certified Solutions Architect, public GitHub/portfolio projects.`,
   },
   {
-    label: 'Government Program Analyst (Public Sector)',
+    label: 'Government Program Analyst',
     text: `Senior Program Operations & Policy Analyst (GS-13 / Public Sector)
 Federal/Public Directorate seeks an experienced Operations & Procurement Analyst.
 Requirements:
@@ -34,7 +34,7 @@ Requirements:
 - Include pay grade/scale, hours per week, certifications, and signed declaration.`,
   },
   {
-    label: 'Freelance Fractional Engineer (Contract)',
+    label: 'Freelance Fractional Engineer',
     text: `Fractional Principal Product Engineer (Contract / 1099 / Remote)
 Looking for an independent consultant / contractor (25-30 hrs/week) to rescue our React + FastAPI SaaS platform.
 Requirements:
@@ -116,15 +116,21 @@ export const TailorLayer: React.FC = () => {
     });
   };
 
+  const radius = 34;
+  const circumference = 2 * Math.PI * radius;
+  const dashOffset = circumference - (analysis.overallScore / 100) * circumference;
+  const scoreColor =
+    analysis.overallScore >= 75 ? '#059669' : analysis.overallScore >= 50 ? '#d97706' : '#dc2626';
+
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 animate-layer-enter">
       {/* Header Banner */}
-      <div className="swiss-card flex flex-wrap items-center justify-between gap-3 bg-[#f7f7f2] p-4">
+      <div className="studio-card flex flex-wrap items-center justify-between gap-3 p-5">
         <div>
-          <h2 className="text-base font-extrabold uppercase tracking-tight">
-            Layer 2: Job Description Matcher, Gap Suggestions &amp; AI Tailoring
+          <h2 className="text-lg font-bold tracking-tight text-slate-900">
+            Job Description Matcher, Gap Suggestions &amp; AI Tailoring
           </h2>
-          <p className="text-xs text-neutral-600">
+          <p className="text-xs text-slate-500">
             Paste any Job Description. Deterministic ATS scoring runs locally at zero cost; AI diff proposals route through your Multi-AI Failover Pool.
           </p>
         </div>
@@ -134,100 +140,122 @@ export const TailorLayer: React.FC = () => {
               key={s.label}
               type="button"
               onClick={() => setJobDescription(s.text)}
-              className="swiss-btn bg-white px-2.5 py-1 text-xs font-bold"
+              className="studio-btn border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-100"
             >
-              Load: {s.label}
+              {s.label}
             </button>
           ))}
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_1fr]">
-        {/* Left: Paste JD + Deterministic ATS Score + Recommended Options */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        {/* Left: Paste JD + Animated ATS Score Ring */}
         <div className="space-y-4">
-          <div className="swiss-card p-4">
-            <div className="mb-2 flex items-center justify-between">
-              <label className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider">
-                <ClipboardPaste className="h-4 w-4" /> Paste Target Job Description
+          <div className="studio-card p-5">
+            <div className="mb-2.5 flex items-center justify-between">
+              <label className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-700">
+                <ClipboardPaste className="h-4 w-4 text-indigo-600" /> Target Job Description
               </label>
-              <span className="font-mono-tech border border-black bg-[#fff085] px-2 py-0.5 text-[11px] font-bold">
-                TRACK: {analysis.detectedTrack.toUpperCase()}
+              <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-bold text-indigo-700">
+                Detected Track: {analysis.detectedTrack}
               </span>
             </div>
             <textarea
               rows={9}
-              className="swiss-input font-mono-tech text-xs"
-              placeholder="Paste full job description from LinkedIn, Indeed, Upwork, USAJOBS, or any employer..."
+              className="studio-input font-mono-tech text-xs leading-relaxed"
+              placeholder="Paste any job description here..."
               value={jobDescription}
               onChange={(e) => setJobDescription(e.target.value)}
             />
 
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2">
               <button
                 type="button"
                 disabled={loading || !jobDescription.trim()}
                 onClick={handleRunTailoring}
-                className="swiss-btn flex items-center gap-2 bg-blue-700 px-4 py-2 text-xs font-extrabold uppercase text-white"
+                className="studio-btn bg-indigo-600 px-4 py-2.5 text-xs text-white shadow-sm hover:bg-indigo-700"
               >
-                <Wand2 className="h-4 w-4" />
-                {loading ? 'Tailoring via AI Failover Pool...' : 'Generate Tailored Resume Suggestions'}
+                <Wand2 className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+                {loading ? 'Analyzing & Tailoring...' : 'Generate Tailored Suggestions'}
               </button>
 
               <button
                 type="button"
                 onClick={() => setActiveLayer('builder')}
-                className="swiss-btn flex items-center gap-1 bg-white px-3 py-2 text-xs font-bold"
+                className="studio-btn border border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-700 hover:bg-slate-50"
               >
-                Inspect Resume Preview <ArrowRight className="h-3.5 w-3.5" />
+                Preview Updated Resume <ArrowRight className="h-3.5 w-3.5" />
               </button>
             </div>
           </div>
 
-          {/* Real-Time Zero-Cost ATS Score Card */}
-          <div className="swiss-card p-4">
-            <div className="mb-3 flex items-center justify-between border-b-2 border-black pb-2">
-              <h3 className="text-xs font-extrabold uppercase tracking-wider">Deterministic ATS Match Score</h3>
-              <div
-                className={`font-mono-tech border-2 border-black px-3 py-1 text-lg font-black ${
-                  analysis.overallScore >= 75
-                    ? 'bg-emerald-200'
-                    : analysis.overallScore >= 50
-                      ? 'bg-[#fff085]'
-                      : 'bg-red-200'
-                }`}
-              >
-                {analysis.overallScore} / 100
+          {/* Animated ATS Score Ring & 5-Axis Bars */}
+          <div className="studio-card p-5">
+            <div className="mb-4 flex items-center justify-between gap-4 border-b border-slate-100 pb-4">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900">Real-Time ATS Compatibility Score</h3>
+                <p className="text-xs text-slate-500">
+                  Evaluated deterministically in-browser across 5 weighted recruiter signals.
+                </p>
+              </div>
+              <div className="relative flex h-20 w-20 shrink-0 items-center justify-center">
+                <svg className="h-20 w-20 -rotate-90" viewBox="0 0 80 80">
+                  <circle cx="40" cy="40" r={radius} stroke="#e2e8f0" strokeWidth="7" fill="none" />
+                  <circle
+                    cx="40"
+                    cy="40"
+                    r={radius}
+                    stroke={scoreColor}
+                    strokeWidth="7"
+                    strokeLinecap="round"
+                    fill="none"
+                    strokeDasharray={circumference}
+                    strokeDashoffset={dashOffset}
+                    style={{ transition: 'stroke-dashoffset 0.55s cubic-bezier(0.16, 1, 0.3, 1), stroke 0.3s ease' }}
+                  />
+                </svg>
+                <span className="font-mono-tech absolute text-base font-extrabold text-slate-900">
+                  {analysis.overallScore}%
+                </span>
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+            <div className="space-y-2.5">
               {(
                 [
-                  ['Keywords', analysis.breakdown.keywordMatch],
-                  ['Skills', analysis.breakdown.skillsCoverage],
-                  ['Title', analysis.breakdown.titleMatch],
-                  ['Sections', analysis.breakdown.sectionCompleteness],
-                  ['Dates', analysis.breakdown.dateConsistency],
+                  ['Keyword Match (40%)', analysis.breakdown.keywordMatch],
+                  ['Skills Coverage (20%)', analysis.breakdown.skillsCoverage],
+                  ['Title Alignment (15%)', analysis.breakdown.titleMatch],
+                  ['Section Completeness (15%)', analysis.breakdown.sectionCompleteness],
+                  ['Date Consistency (10%)', analysis.breakdown.dateConsistency],
                 ] as Array<[string, number]>
               ).map(([label, score]) => (
-                <div key={label} className="border border-black bg-[#f7f7f2] p-2 text-center">
-                  <div className="font-mono-tech text-sm font-black">{score}%</div>
-                  <div className="text-[11px] font-bold text-neutral-600">{label}</div>
+                <div key={label}>
+                  <div className="mb-1 flex justify-between text-xs font-medium text-slate-700">
+                    <span>{label}</span>
+                    <span className="font-mono-tech font-bold">{score}%</span>
+                  </div>
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                    <div
+                      className="h-full rounded-full bg-indigo-600 transition-all duration-500"
+                      style={{ width: `${score}%` }}
+                    />
+                  </div>
                 </div>
               ))}
             </div>
 
             {/* Matched vs Missing Keywords */}
-            <div className="mt-4 space-y-2.5">
+            <div className="mt-5 space-y-3 border-t border-slate-100 pt-4">
               <div>
-                <div className="mb-1 text-[11px] font-bold uppercase text-emerald-800">
+                <div className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-700">
                   Matched Keywords ({analysis.matchedKeywords.length})
                 </div>
-                <div className="flex flex-wrap gap-1">
+                <div className="flex flex-wrap gap-1.5">
                   {analysis.matchedKeywords.map((kw) => (
                     <span
                       key={kw}
-                      className="border border-emerald-900 bg-emerald-100 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-950"
+                      className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800 ring-1 ring-emerald-200"
                     >
                       ✓ {kw}
                     </span>
@@ -236,19 +264,19 @@ export const TailorLayer: React.FC = () => {
               </div>
 
               <div>
-                <div className="mb-1 text-[11px] font-bold uppercase text-red-800">
+                <div className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-700">
                   Missing Keywords — Click to add if applicable ({analysis.missingKeywords.length})
                 </div>
-                <div className="flex flex-wrap gap-1">
+                <div className="flex flex-wrap gap-1.5">
                   {analysis.missingKeywords.map((kw) => (
                     <button
                       key={kw}
                       type="button"
                       onClick={() => addMissingKeywordToSkills(kw)}
-                      className="border border-black bg-[#fff085] px-1.5 py-0.5 text-[11px] font-bold hover:bg-amber-300"
+                      className="studio-btn rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900 hover:bg-amber-100"
                       title="Click to add to Skills"
                     >
-                      <Plus className="mr-0.5 inline h-2.5 w-2.5" />
+                      <Plus className="h-2.5 w-2.5" />
                       {kw}
                     </button>
                   ))}
@@ -258,39 +286,35 @@ export const TailorLayer: React.FC = () => {
           </div>
         </div>
 
-        {/* Right: Recommended Options + AI Diff Proposals */}
+        {/* Right: Recommended Options + Diff Proposals */}
         <div className="space-y-4">
-          {/* Suggested Sections & Options to Include */}
-          <div className="swiss-card p-4">
-            <h3 className="mb-2 border-b-2 border-black pb-1.5 text-xs font-extrabold uppercase tracking-wider">
+          <div className="studio-card p-5">
+            <h3 className="mb-3 border-b border-slate-100 pb-2 text-sm font-bold text-slate-900">
               Recommended Resume Options for This JD
             </h3>
             {analysis.recommendedOptions.length === 0 ? (
-              <p className="text-xs text-neutral-600">
-                Your current sections and template already align well with the structure signals in this JD.
+              <p className="text-xs text-slate-500">
+                Your enabled sections and template already align with the structure signals in this JD.
               </p>
             ) : (
-              <div className="space-y-2">
+              <div className="space-y-2.5">
                 {analysis.recommendedOptions.map((opt) => (
-                  <div
-                    key={opt.id}
-                    className="flex items-center justify-between gap-2 border border-black bg-[#f7f7f2] p-2.5"
-                  >
+                  <div key={opt.id} className="studio-panel flex items-center justify-between gap-3 p-3">
                     <div>
-                      <div className="text-xs font-bold">{opt.label}</div>
-                      <div className="text-[11px] text-neutral-600">{opt.reason}</div>
+                      <div className="text-xs font-bold text-slate-900">{opt.label}</div>
+                      <div className="text-[11px] text-slate-500">{opt.reason}</div>
                     </div>
                     {opt.applied ? (
-                      <span className="font-mono-tech flex items-center gap-1 border border-emerald-900 bg-emerald-100 px-2 py-1 text-[11px] font-bold text-emerald-900">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700">
                         <CheckCircle2 className="h-3.5 w-3.5" /> Active
                       </span>
                     ) : (
                       <button
                         type="button"
                         onClick={() => applyRecommendedOption(opt)}
-                        className="swiss-btn shrink-0 bg-black px-2.5 py-1 text-[11px] font-bold text-white"
+                        className="studio-btn shrink-0 bg-slate-900 px-3 py-1.5 text-[11px] text-white hover:bg-slate-800"
                       >
-                        Apply Option
+                        Enable Option
                       </button>
                     )}
                   </div>
@@ -298,15 +322,14 @@ export const TailorLayer: React.FC = () => {
               </div>
             )}
 
-            {/* Deterministic Writing Quality Alerts */}
             {analysis.writingAlerts.length > 0 && (
-              <div className="mt-4 border-t border-black pt-3">
-                <h4 className="mb-1.5 text-[11px] font-bold uppercase text-amber-800">
+              <div className="mt-4 border-t border-slate-100 pt-3">
+                <h4 className="mb-2 text-[11px] font-bold uppercase tracking-wider text-amber-700">
                   Writing Quality Diagnostics ({analysis.writingAlerts.length})
                 </h4>
-                <div className="space-y-1">
+                <div className="space-y-1.5">
                   {analysis.writingAlerts.map((w) => (
-                    <div key={w.id} className="border border-amber-800 bg-amber-50 px-2 py-1 text-[11px]">
+                    <div key={w.id} className="rounded-lg border border-amber-200 bg-amber-50/70 px-3 py-1.5 text-[11px] text-amber-950">
                       <strong>{w.location}:</strong> {w.message}
                     </div>
                   ))}
@@ -315,16 +338,15 @@ export const TailorLayer: React.FC = () => {
             )}
           </div>
 
-          {/* AI Tailoring Proposals Queue */}
-          <div className="swiss-card p-4">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b-2 border-black pb-2">
+          <div className="studio-card p-5">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
               <div>
-                <h3 className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider">
-                  <Sparkles className="h-4 w-4 text-blue-700" /> AI Diff Tailoring Proposals
+                <h3 className="flex items-center gap-1.5 text-sm font-bold text-slate-900">
+                  <Sparkles className="h-4 w-4 text-indigo-600" /> AI Diff Tailoring Proposals
                 </h3>
                 {lastRunMeta && (
-                  <div className="mt-0.5 font-mono-tech text-[10px] text-neutral-600">
-                    Served by: <strong>{lastRunMeta.provider}</strong> ({lastRunMeta.model}) • Attempts: {lastRunMeta.attempts}
+                  <div className="mt-0.5 font-mono-tech text-[10px] text-slate-500">
+                    Served by <strong>{lastRunMeta.provider}</strong> ({lastRunMeta.model}) • Attempts: {lastRunMeta.attempts}
                     {lastRunMeta.fallbackUsed ? ' • FAILOVER ACTIVE' : ''}
                   </div>
                 )}
@@ -333,7 +355,7 @@ export const TailorLayer: React.FC = () => {
                 <button
                   type="button"
                   onClick={acceptAllGrounded}
-                  className="swiss-btn bg-emerald-700 px-2.5 py-1 text-[11px] font-bold text-white"
+                  className="studio-btn bg-emerald-600 px-3 py-1.5 text-[11px] text-white hover:bg-emerald-700"
                 >
                   Accept All Grounded
                 </button>
@@ -341,67 +363,66 @@ export const TailorLayer: React.FC = () => {
             </div>
 
             {suggestions.length === 0 ? (
-              <div className="border border-dashed border-black bg-[#f7f7f2] p-4 text-center text-xs text-neutral-600">
-                Click <strong>&ldquo;Generate Tailored Resume Suggestions&rdquo;</strong> to get targeted diff proposals.
-                Even without API keys, our deterministic fallback generates keyword &amp; cleanup proposals.
+              <div className="studio-panel p-6 text-center text-xs text-slate-500">
+                Click <strong>&ldquo;Generate Tailored Suggestions&rdquo;</strong> to get targeted resume edits. Works even with zero API keys using our offline deterministic engine.
               </div>
             ) : (
-              <div className="space-y-2.5">
+              <div className="space-y-3">
                 {suggestions.map((sug) => (
                   <div
                     key={sug.id}
-                    className={`border-1.5 border-black p-3 ${
+                    className={`rounded-xl border p-3.5 transition-all ${
                       sug.status === 'accepted'
-                        ? 'bg-emerald-50'
+                        ? 'border-emerald-200 bg-emerald-50/50'
                         : sug.status === 'rejected'
-                          ? 'bg-neutral-100 opacity-60'
-                          : 'bg-white'
+                          ? 'border-slate-200 bg-slate-50 opacity-60'
+                          : 'border-slate-200 bg-white'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <div className="text-xs font-extrabold">{sug.title}</div>
-                        <div className="text-[11px] text-neutral-600">{sug.reason}</div>
+                        <div className="text-xs font-bold text-slate-900">{sug.title}</div>
+                        <div className="text-[11px] text-slate-500">{sug.reason}</div>
                       </div>
-                      <span className="font-mono-tech border border-black bg-[#f7f7f2] px-1.5 py-0.5 text-[10px] font-bold">
+                      <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono-tech text-[10px] font-semibold text-slate-600">
                         {sug.kind}
                       </span>
                     </div>
 
                     {sug.warning && (
-                      <div className="mt-1.5 flex items-center gap-1 border border-amber-800 bg-amber-100 px-2 py-1 text-[11px] font-bold text-amber-950">
+                      <div className="mt-2 flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] font-semibold text-amber-900">
                         <AlertTriangle className="h-3.5 w-3.5 shrink-0" /> {sug.warning}
                       </div>
                     )}
 
                     {sug.original && (
-                      <div className="mt-2 bg-red-50 px-2 py-1 text-[11px] text-red-900 line-through">
+                      <div className="mt-2 rounded-lg bg-rose-50 px-2.5 py-1.5 text-[11px] text-rose-800 line-through">
                         {sug.original}
                       </div>
                     )}
-                    <div className="mt-1 bg-emerald-50 px-2 py-1 text-[11px] font-medium text-emerald-950">
+                    <div className="mt-1.5 rounded-lg bg-emerald-50 px-2.5 py-1.5 text-[11px] font-medium text-emerald-900">
                       {sug.suggested}
                     </div>
 
                     {sug.status === 'pending' ? (
-                      <div className="mt-2 flex justify-end gap-2">
+                      <div className="mt-2.5 flex justify-end gap-2">
                         <button
                           type="button"
                           onClick={() => rejectSuggestion(sug.id)}
-                          className="swiss-btn flex items-center gap-1 bg-white px-2.5 py-1 text-[11px] font-bold"
+                          className="studio-btn border border-slate-200 bg-white px-2.5 py-1 text-[11px] text-slate-600 hover:bg-slate-50"
                         >
                           <X className="h-3 w-3" /> Reject
                         </button>
                         <button
                           type="button"
                           onClick={() => acceptSuggestion(sug.id)}
-                          className="swiss-btn flex items-center gap-1 bg-blue-700 px-2.5 py-1 text-[11px] font-bold text-white"
+                          className="studio-btn bg-indigo-600 px-3 py-1 text-[11px] text-white hover:bg-indigo-700"
                         >
                           <Check className="h-3 w-3" /> Accept &amp; Apply
                         </button>
                       </div>
                     ) : (
-                      <div className="mt-1.5 text-right font-mono-tech text-[10px] font-bold uppercase">
+                      <div className="mt-2 text-right font-mono-tech text-[10px] font-bold uppercase text-slate-500">
                         {sug.status}
                       </div>
                     )}

@@ -2,14 +2,18 @@ import React, { useRef, useState } from 'react';
 import {
   ArrowDown,
   ArrowUp,
+  Award,
+  Briefcase,
   Camera,
   Download,
   Eye,
   EyeOff,
   FileCode,
   FileText,
+  GraduationCap,
   Layers,
   Minimize2,
+  Palette,
   Plus,
   Printer,
   Redo2,
@@ -17,6 +21,7 @@ import {
   Trash2,
   Undo2,
   Upload,
+  User,
 } from 'lucide-react';
 import { RESUME_PRESETS } from '../data/presets';
 import { TEMPLATE_CATALOG } from '../data/templates';
@@ -30,7 +35,7 @@ import { ResumePreviewSheet } from './ResumePreviewSheet';
 
 type EditorTab = 'identity' | 'experience' | 'skills-edu' | 'extras' | 'design';
 
-const ACCENT_SWATCHES = ['#1d4ed8', '#0f172a', '#1e3a8a', '#0f4c81', '#127e3b', '#b45309', '#991b1b', '#4338ca'];
+const ACCENT_SWATCHES = ['#4f46e5', '#1d4ed8', '#0f172a', '#0f4c81', '#059669', '#b45309', '#991b1b', '#7c3aed'];
 
 export const BuilderLayer: React.FC = () => {
   const {
@@ -66,7 +71,6 @@ export const BuilderLayer: React.FC = () => {
     setTimeout(() => setStatusBanner((cur) => (cur === msg ? null : cur)), 4200);
   };
 
-  /** Progressive 1-Page Auto-Fit Calibration (inspired by CV Builder's LayoutEngine.gs) */
   const handleAutoFitOnePage = () => {
     const el = sheetRef.current;
     if (!el) return;
@@ -141,14 +145,21 @@ export const BuilderLayer: React.FC = () => {
     }
   };
 
+  const tabs: Array<{ id: EditorTab; label: string; icon: React.ReactNode }> = [
+    { id: 'identity', label: 'Identity & Media', icon: <User className="h-3.5 w-3.5" /> },
+    { id: 'experience', label: 'Experience & Projects', icon: <Briefcase className="h-3.5 w-3.5" /> },
+    { id: 'skills-edu', label: 'Skills & Education', icon: <GraduationCap className="h-3.5 w-3.5" /> },
+    { id: 'extras', label: 'Certs, Gov & Custom', icon: <Award className="h-3.5 w-3.5" /> },
+    { id: 'design', label: 'Templates & Layout', icon: <Palette className="h-3.5 w-3.5" /> },
+  ];
+
   return (
-    <div className="space-y-4">
-      {/* Top Industrial Action Toolbar */}
-      <div className="no-print swiss-card flex flex-wrap items-center justify-between gap-3 bg-[#f7f7f2] px-4 py-2.5">
+    <div className="space-y-4 animate-layer-enter">
+      {/* Modern Studio Action Bar */}
+      <div className="no-print studio-card flex flex-wrap items-center justify-between gap-3 px-4 py-3">
         <div className="flex flex-wrap items-center gap-2">
-          <label className="font-mono-tech text-xs font-bold uppercase text-neutral-700">Preset:</label>
           <select
-            className="border-1.5 border-black bg-white px-2.5 py-1 text-xs font-semibold"
+            className="studio-input w-auto py-1.5 text-xs font-semibold"
             value=""
             onChange={(e) => {
               if (e.target.value) {
@@ -165,27 +176,29 @@ export const BuilderLayer: React.FC = () => {
             ))}
           </select>
 
-          <button
-            type="button"
-            onClick={undo}
-            disabled={undoStack.length === 0}
-            title="Undo"
-            className="swiss-btn bg-white px-2 py-1 text-xs font-bold"
-          >
-            <Undo2 className="h-3.5 w-3.5" />
-          </button>
-          <button
-            type="button"
-            onClick={redo}
-            disabled={redoStack.length === 0}
-            title="Redo"
-            className="swiss-btn bg-white px-2 py-1 text-xs font-bold"
-          >
-            <Redo2 className="h-3.5 w-3.5" />
-          </button>
+          <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5">
+            <button
+              type="button"
+              onClick={undo}
+              disabled={undoStack.length === 0}
+              title="Undo"
+              className="rounded-md p-1.5 text-slate-700 hover:bg-white disabled:opacity-35"
+            >
+              <Undo2 className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={redo}
+              disabled={redoStack.length === 0}
+              title="Redo"
+              className="rounded-md p-1.5 text-slate-700 hover:bg-white disabled:opacity-35"
+            >
+              <Redo2 className="h-3.5 w-3.5" />
+            </button>
+          </div>
 
-          <span className="font-mono-tech border border-black bg-[#fff085] px-2 py-0.5 text-[11px] font-bold">
-            DENSITY: {density.tier.toUpperCase()} ({density.itemCount})
+          <span className="font-mono-tech rounded-full bg-indigo-50 px-2.5 py-1 text-[11px] font-bold text-indigo-700">
+            Density: {density.tier} ({density.itemCount})
           </span>
         </div>
 
@@ -194,9 +207,9 @@ export const BuilderLayer: React.FC = () => {
           <button
             type="button"
             onClick={() => importRef.current?.click()}
-            className="swiss-btn flex items-center gap-1 bg-white px-2.5 py-1 text-xs font-bold"
+            className="studio-btn border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-50"
           >
-            <Upload className="h-3.5 w-3.5" /> Import JSON / LinkedIn
+            <Upload className="h-3.5 w-3.5" /> Import
           </button>
           <button
             type="button"
@@ -207,7 +220,7 @@ export const BuilderLayer: React.FC = () => {
                 'application/json'
               )
             }
-            className="swiss-btn flex items-center gap-1 bg-white px-2.5 py-1 text-xs font-bold"
+            className="studio-btn border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 hover:bg-slate-50"
           >
             <FileCode className="h-3.5 w-3.5" /> JSON
           </button>
@@ -220,670 +233,742 @@ export const BuilderLayer: React.FC = () => {
                 'text/markdown'
               )
             }
-            className="swiss-btn flex items-center gap-1 bg-white px-2.5 py-1 text-xs font-bold"
+            className="studio-btn border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 hover:bg-slate-50"
           >
             <FileText className="h-3.5 w-3.5" /> .MD
           </button>
           <button
             type="button"
             onClick={handleAutoFitOnePage}
-            className="swiss-btn flex items-center gap-1 bg-amber-300 px-2.5 py-1 text-xs font-bold"
+            className="studio-btn border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs text-amber-800 hover:bg-amber-100"
           >
             <Minimize2 className="h-3.5 w-3.5" /> Auto-Fit 1 Page
           </button>
           <button
             type="button"
             onClick={() => window.print()}
-            className="swiss-btn flex items-center gap-1.5 bg-blue-700 px-3 py-1 text-xs font-bold text-white"
+            className="studio-btn bg-indigo-600 px-3.5 py-1.5 text-xs text-white shadow-sm hover:bg-indigo-700"
           >
-            <Printer className="h-3.5 w-3.5" /> Export PDF / Print
+            <Printer className="h-3.5 w-3.5" /> Export PDF
           </button>
         </div>
       </div>
 
       {statusBanner && (
-        <div className="no-print border-2 border-black bg-[#eff6ff] px-3 py-2 text-xs font-bold text-blue-900">
+        <div className="no-print animate-modal-enter rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2.5 text-xs font-semibold text-indigo-900 shadow-xs">
           {statusBanner}
         </div>
       )}
 
-      {/* Split-Pane Studio: Left Editor | Right Live A4 Preview */}
-      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[1.02fr_0.98fr]">
-        {/* Left Editor Column */}
-        <div className="no-print swiss-card p-4">
-          {/* Sub-module Tabs */}
-          <div className="mb-4 flex flex-wrap gap-1.5 border-b-2 border-black pb-3">
-            {(
-              [
-                ['identity', '1. Identity & Media'],
-                ['experience', '2. Experience & Projects'],
-                ['skills-edu', '3. Skills & Education'],
-                ['extras', '4. Certs, Gov & Custom'],
-                ['design', '5. Templates & Sections'],
-              ] as Array<[EditorTab, string]>
-            ).map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                onClick={() => setTab(id)}
-                className={`border-1.5 border-black px-3 py-1.5 text-xs font-bold transition ${
-                  tab === id ? 'bg-black text-white shadow-[2px_2px_0_#1d4ed8]' : 'bg-[#f7f7f2] hover:bg-[#e5e5dd]'
-                }`}
-              >
-                {label}
-              </button>
-            ))}
+      {/* Split-Pane Studio */}
+      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[1.03fr_0.97fr]">
+        {/* Left Editor Panel */}
+        <div className="no-print studio-card p-5">
+          <div className="mb-5 flex flex-wrap gap-1.5 rounded-xl bg-slate-100 p-1.5">
+            {tabs.map((t) => {
+              const active = tab === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setTab(t.id)}
+                  className={`flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-semibold transition-all ${
+                    active ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  {t.icon}
+                  <span>{t.label}</span>
+                </button>
+              );
+            })}
           </div>
 
-          {/* TAB 1: IDENTITY & MEDIA */}
-          {tab === 'identity' && (
-            <div className="space-y-4">
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                  <label className="mb-1 block text-xs font-bold uppercase">Full Name</label>
-                  <input
-                    className="swiss-input"
-                    value={resume.personal.fullName}
-                    onChange={(e) =>
-                      updateResume((d) => {
-                        d.personal.fullName = e.target.value;
-                      })
-                    }
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-bold uppercase">Target Role / Headline</label>
-                  <input
-                    className="swiss-input"
-                    value={resume.personal.targetRole}
-                    onChange={(e) =>
-                      updateResume((d) => {
-                        d.personal.targetRole = e.target.value;
-                      })
-                    }
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-bold uppercase">Email</label>
-                  <input
-                    className="swiss-input"
-                    value={resume.personal.email}
-                    onChange={(e) =>
-                      updateResume((d) => {
-                        d.personal.email = e.target.value;
-                      })
-                    }
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-bold uppercase">Phone</label>
-                  <input
-                    className="swiss-input"
-                    value={resume.personal.phone}
-                    onChange={(e) =>
-                      updateResume((d) => {
-                        d.personal.phone = e.target.value;
-                      })
-                    }
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-bold uppercase">Location / Remote Preference</label>
-                  <input
-                    className="swiss-input"
-                    value={resume.personal.location}
-                    onChange={(e) =>
-                      updateResume((d) => {
-                        d.personal.location = e.target.value;
-                      })
-                    }
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-bold uppercase">Website / Portfolio</label>
-                  <input
-                    className="swiss-input"
-                    value={resume.personal.website}
-                    onChange={(e) =>
-                      updateResume((d) => {
-                        d.personal.website = e.target.value;
-                      })
-                    }
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-bold uppercase">Availability / Rate Badge</label>
-                  <input
-                    className="swiss-input"
-                    placeholder="e.g., Immediate • Contract/Full-Time"
-                    value={resume.personal.availability}
-                    onChange={(e) =>
-                      updateResume((d) => {
-                        d.personal.availability = e.target.value;
-                      })
-                    }
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-bold uppercase">Clearance / Gov Exam / License ID</label>
-                  <input
-                    className="swiss-input"
-                    placeholder="e.g., Public Trust / GATE / Security Clearance"
-                    value={resume.personal.clearanceOrId}
-                    onChange={(e) =>
-                      updateResume((d) => {
-                        d.personal.clearanceOrId = e.target.value;
-                      })
-                    }
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="mb-1 block text-xs font-bold uppercase">Professional Summary</label>
-                <textarea
-                  rows={3}
-                  className="swiss-input"
-                  value={resume.summary}
-                  onChange={(e) =>
-                    updateResume((d) => {
-                      d.summary = e.target.value;
-                    })
-                  }
-                />
-              </div>
-
-              {/* Social Links */}
-              <div className="border-1.5 border-black bg-[#f7f7f2] p-3">
-                <div className="mb-2 flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase">Links (LinkedIn, GitHub, Upwork, ORCID)</span>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      updateResume((d) => {
-                        d.personal.links.push({
-                          id: `lnk-${Date.now()}`,
-                          platform: 'LinkedIn',
-                          label: '',
-                          url: '',
-                        });
-                      })
-                    }
-                    className="swiss-btn bg-white px-2 py-0.5 text-xs font-bold"
-                  >
-                    <Plus className="mr-1 inline h-3 w-3" /> Add Link
-                  </button>
-                </div>
-                <div className="space-y-2">
-                  {resume.personal.links.map((lnk, i) => (
-                    <div key={lnk.id} className="grid grid-cols-[115px_1fr_1fr_32px] gap-2">
-                      <select
-                        className="swiss-input text-xs"
-                        value={lnk.platform}
-                        onChange={(e) =>
-                          updateResume((d) => {
-                            d.personal.links[i].platform = e.target.value as typeof lnk.platform;
-                          })
-                        }
-                      >
-                        <option>LinkedIn</option>
-                        <option>GitHub</option>
-                        <option>Portfolio</option>
-                        <option>Upwork</option>
-                        <option>ORCID</option>
-                        <option>X</option>
-                        <option>Other</option>
-                      </select>
-                      <input
-                        className="swiss-input text-xs"
-                        placeholder="Display label"
-                        value={lnk.label}
-                        onChange={(e) =>
-                          updateResume((d) => {
-                            d.personal.links[i].label = e.target.value;
-                          })
-                        }
-                      />
-                      <input
-                        className="swiss-input text-xs"
-                        placeholder="https://..."
-                        value={lnk.url}
-                        onChange={(e) =>
-                          updateResume((d) => {
-                            d.personal.links[i].url = e.target.value;
-                          })
-                        }
-                      />
-                      <button
-                        type="button"
-                        onClick={() =>
-                          updateResume((d) => {
-                            d.personal.links.splice(i, 1);
-                          })
-                        }
-                        className="border border-black bg-white text-red-700 hover:bg-red-50"
-                      >
-                        <Trash2 className="mx-auto h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Photo Cropper + Signature Pad + Regional Extras */}
-              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                <div className="border-1.5 border-black bg-[#f7f7f2] p-3">
-                  <div className="mb-2 flex items-center justify-between">
-                    <span className="text-xs font-bold uppercase">Passport Photo</span>
-                    <label className="flex items-center gap-1 text-xs font-semibold">
-                      <input
-                        type="checkbox"
-                        checked={resume.design.showPhoto}
-                        onChange={(e) =>
-                          updateResume((d) => {
-                            d.design.showPhoto = e.target.checked;
-                          })
-                        }
-                      />
-                      Show on CV
-                    </label>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <label className="swiss-btn inline-flex cursor-pointer items-center gap-1.5 bg-white px-2.5 py-1.5 text-xs font-bold">
-                      <Camera className="h-3.5 w-3.5" /> Upload &amp; Crop
-                      <input
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={(e) => {
-                          const f = e.target.files?.[0];
-                          if (!f) return;
-                          const reader = new FileReader();
-                          reader.onload = () => setCropSrc(String(reader.result));
-                          reader.readAsDataURL(f);
-                          e.target.value = '';
-                        }}
-                      />
-                    </label>
-                    {resume.personal.photoDataUrl && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          updateResume((d) => {
-                            d.personal.photoDataUrl = '';
-                          })
-                        }
-                        className="text-xs font-bold text-red-700 hover:underline"
-                      >
-                        Remove
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                <div>
-                  <div className="mb-1 flex items-center justify-between">
-                    <span className="text-xs font-bold uppercase">Digital Signature</span>
-                    <label className="flex items-center gap-1 text-xs font-semibold">
-                      <input
-                        type="checkbox"
-                        checked={resume.design.showSignature}
-                        onChange={(e) =>
-                          updateResume((d) => {
-                            d.design.showSignature = e.target.checked;
-                          })
-                        }
-                      />
-                      Show on CV
-                    </label>
-                  </div>
-                  <SignaturePadWidget
-                    value={resume.personal.signatureDataUrl}
-                    onChange={(url) =>
-                      updateResume((d) => {
-                        d.personal.signatureDataUrl = url;
-                      })
-                    }
-                  />
-                </div>
-              </div>
-
-              {/* Regional / Gov Personal Details Toggle */}
-              <div className="border-1.5 border-black bg-[#f7f7f2] p-3">
-                <label className="flex items-center gap-2 text-xs font-bold uppercase">
-                  <input
-                    type="checkbox"
-                    checked={resume.design.showPersonalExtras}
-                    onChange={(e) =>
-                      updateResume((d) => {
-                        d.design.showPersonalExtras = e.target.checked;
-                      })
-                    }
-                  />
-                  Include Regional / Gov Personal Details (Father/Mother Name, DOB, Blood Group, Nationality)
-                </label>
-                {resume.design.showPersonalExtras && (
-                  <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+          <div key={tab} className="animate-layer-enter">
+            {/* TAB 1: IDENTITY & MEDIA */}
+            {tab === 'identity' && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-600">Full Name</label>
                     <input
-                      className="swiss-input text-xs"
-                      placeholder="Father's Name"
-                      value={resume.personal.fatherName}
+                      className="studio-input"
+                      value={resume.personal.fullName}
                       onChange={(e) =>
                         updateResume((d) => {
-                          d.personal.fatherName = e.target.value;
-                        })
-                      }
-                    />
-                    <input
-                      className="swiss-input text-xs"
-                      placeholder="Mother's Name"
-                      value={resume.personal.motherName}
-                      onChange={(e) =>
-                        updateResume((d) => {
-                          d.personal.motherName = e.target.value;
-                        })
-                      }
-                    />
-                    <input
-                      className="swiss-input text-xs"
-                      placeholder="DOB (DD/MM/YYYY)"
-                      value={resume.personal.dateOfBirth}
-                      onChange={(e) =>
-                        updateResume((d) => {
-                          d.personal.dateOfBirth = e.target.value;
-                        })
-                      }
-                    />
-                    <input
-                      className="swiss-input text-xs"
-                      placeholder="Blood Group"
-                      value={resume.personal.bloodGroup}
-                      onChange={(e) =>
-                        updateResume((d) => {
-                          d.personal.bloodGroup = e.target.value;
-                        })
-                      }
-                    />
-                    <input
-                      className="swiss-input text-xs"
-                      placeholder="Nationality"
-                      value={resume.personal.nationality}
-                      onChange={(e) =>
-                        updateResume((d) => {
-                          d.personal.nationality = e.target.value;
+                          d.personal.fullName = e.target.value;
                         })
                       }
                     />
                   </div>
-                )}
-              </div>
-            </div>
-          )}
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-600">Target Role / Headline</label>
+                    <input
+                      className="studio-input"
+                      value={resume.personal.targetRole}
+                      onChange={(e) =>
+                        updateResume((d) => {
+                          d.personal.targetRole = e.target.value;
+                        })
+                      }
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-600">Email</label>
+                    <input
+                      className="studio-input"
+                      value={resume.personal.email}
+                      onChange={(e) =>
+                        updateResume((d) => {
+                          d.personal.email = e.target.value;
+                        })
+                      }
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-600">Phone</label>
+                    <input
+                      className="studio-input"
+                      value={resume.personal.phone}
+                      onChange={(e) =>
+                        updateResume((d) => {
+                          d.personal.phone = e.target.value;
+                        })
+                      }
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-600">Location / Remote Preference</label>
+                    <input
+                      className="studio-input"
+                      value={resume.personal.location}
+                      onChange={(e) =>
+                        updateResume((d) => {
+                          d.personal.location = e.target.value;
+                        })
+                      }
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-600">Website / Portfolio</label>
+                    <input
+                      className="studio-input"
+                      value={resume.personal.website}
+                      onChange={(e) =>
+                        updateResume((d) => {
+                          d.personal.website = e.target.value;
+                        })
+                      }
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-600">Availability / Rate Badge</label>
+                    <input
+                      className="studio-input"
+                      placeholder="e.g., Immediate • Contract/Full-Time"
+                      value={resume.personal.availability}
+                      onChange={(e) =>
+                        updateResume((d) => {
+                          d.personal.availability = e.target.value;
+                        })
+                      }
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-600">Clearance / Exam / License ID</label>
+                    <input
+                      className="studio-input"
+                      placeholder="e.g., Public Trust / GATE / Security Clearance"
+                      value={resume.personal.clearanceOrId}
+                      onChange={(e) =>
+                        updateResume((d) => {
+                          d.personal.clearanceOrId = e.target.value;
+                        })
+                      }
+                    />
+                  </div>
+                </div>
 
-          {/* TAB 2: EXPERIENCE & PROJECTS */}
-          {tab === 'experience' && (
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <h3 className="text-xs font-bold uppercase tracking-wider">Work / Contract / Government Experience</h3>
-                <button
-                  type="button"
-                  onClick={() =>
-                    updateResume((d) => {
-                      d.experience.unshift({
-                        id: `exp-${Date.now()}`,
-                        company: 'New Organization',
-                        role: 'Role Title',
-                        employmentType: 'Full-Time',
-                        location: 'Remote',
-                        startDate: 'Jan 2025',
-                        endDate: 'Present',
-                        current: true,
-                        bullets: ['Delivered measurable project outcomes using modern tooling.'],
-                      });
-                    })
-                  }
-                  className="swiss-btn bg-blue-700 px-2.5 py-1 text-xs font-bold text-white"
-                >
-                  <Plus className="mr-1 inline h-3.5 w-3.5" /> Add Experience
-                </button>
-              </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-600">Professional Summary</label>
+                  <textarea
+                    rows={3}
+                    className="studio-input"
+                    value={resume.summary}
+                    onChange={(e) =>
+                      updateResume((d) => {
+                        d.summary = e.target.value;
+                      })
+                    }
+                  />
+                </div>
 
-              {resume.experience.map((exp, idx) => (
-                <div key={exp.id} className="border-1.5 border-black bg-[#f7f7f2] p-3 space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono-tech text-xs font-bold">#{idx + 1} — {exp.company || 'Company'}</span>
+                <div className="studio-panel p-3.5">
+                  <div className="mb-2.5 flex items-center justify-between">
+                    <span className="text-xs font-bold text-slate-700">Links (LinkedIn, GitHub, Upwork, ORCID)</span>
                     <button
                       type="button"
                       onClick={() =>
                         updateResume((d) => {
-                          d.experience.splice(idx, 1);
+                          d.personal.links.push({
+                            id: `lnk-${Date.now()}`,
+                            platform: 'LinkedIn',
+                            label: '',
+                            url: '',
+                          });
                         })
                       }
-                      className="text-xs font-bold text-red-700 hover:underline"
+                      className="studio-btn border border-slate-200 bg-white px-2.5 py-1 text-xs text-slate-700 hover:bg-slate-50"
                     >
-                      Remove
+                      <Plus className="h-3 w-3" /> Add Link
                     </button>
                   </div>
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                    <input
-                      className="swiss-input text-xs"
-                      placeholder="Role / Title"
-                      value={exp.role}
-                      onChange={(e) =>
-                        updateResume((d) => {
-                          d.experience[idx].role = e.target.value;
-                        })
-                      }
-                    />
-                    <input
-                      className="swiss-input text-xs"
-                      placeholder="Company / Ministry / Client"
-                      value={exp.company}
-                      onChange={(e) =>
-                        updateResume((d) => {
-                          d.experience[idx].company = e.target.value;
-                        })
-                      }
-                    />
-                    <select
-                      className="swiss-input text-xs"
-                      value={exp.employmentType}
-                      onChange={(e) =>
-                        updateResume((d) => {
-                          d.experience[idx].employmentType = e.target.value as EmploymentType;
-                        })
-                      }
-                    >
-                      <option value="Full-Time">Full-Time</option>
-                      <option value="Contract">Contract</option>
-                      <option value="Freelance">Freelance</option>
-                      <option value="Government">Government</option>
-                      <option value="Consulting">Consulting</option>
-                      <option value="Internship">Internship</option>
-                    </select>
-                    <input
-                      className="swiss-input text-xs"
-                      placeholder="Start (e.g. Jan 2023)"
-                      value={exp.startDate}
-                      onChange={(e) =>
-                        updateResume((d) => {
-                          d.experience[idx].startDate = e.target.value;
-                        })
-                      }
-                    />
-                    <input
-                      className="swiss-input text-xs"
-                      placeholder="End (or Present)"
-                      disabled={exp.current}
-                      value={exp.current ? 'Present' : exp.endDate}
-                      onChange={(e) =>
-                        updateResume((d) => {
-                          d.experience[idx].endDate = e.target.value;
-                        })
-                      }
-                    />
-                    <label className="flex items-center gap-1.5 text-xs font-semibold">
-                      <input
-                        type="checkbox"
-                        checked={exp.current}
-                        onChange={(e) =>
-                          updateResume((d) => {
-                            d.experience[idx].current = e.target.checked;
-                          })
-                        }
-                      />
-                      Current Role
-                    </label>
-                    <input
-                      className="swiss-input text-xs"
-                      placeholder="Location"
-                      value={exp.location}
-                      onChange={(e) =>
-                        updateResume((d) => {
-                          d.experience[idx].location = e.target.value;
-                        })
-                      }
-                    />
-                    <input
-                      className="swiss-input text-xs"
-                      placeholder="Optional Pay Grade (GS-13 / Level 11)"
-                      value={exp.gradeOrPayScale ?? ''}
-                      onChange={(e) =>
-                        updateResume((d) => {
-                          d.experience[idx].gradeOrPayScale = e.target.value;
-                        })
-                      }
-                    />
-                    <input
-                      className="swiss-input text-xs"
-                      placeholder="Optional Hrs/Week (40 hrs/wk)"
-                      value={exp.hoursPerWeek ?? ''}
-                      onChange={(e) =>
-                        updateResume((d) => {
-                          d.experience[idx].hoursPerWeek = e.target.value;
-                        })
-                      }
-                    />
-                  </div>
-
-                  {/* Bullets with Inline AI Rewrite */}
-                  <div className="space-y-1.5 pt-1">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-bold uppercase text-neutral-600">Achievement Bullets</span>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          updateResume((d) => {
-                            d.experience[idx].bullets.push('');
-                          })
-                        }
-                        className="text-xs font-bold text-blue-700 hover:underline"
-                      >
-                        + Add Bullet
-                      </button>
-                    </div>
-                    {exp.bullets.map((b, bIdx) => (
-                      <div key={bIdx} className="flex items-start gap-1.5">
-                        <textarea
-                          rows={2}
-                          className="swiss-input text-xs"
-                          value={b}
+                  <div className="space-y-2">
+                    {resume.personal.links.map((lnk, i) => (
+                      <div key={lnk.id} className="grid grid-cols-[115px_1fr_1fr_34px] gap-2">
+                        <select
+                          className="studio-input text-xs"
+                          value={lnk.platform}
                           onChange={(e) =>
                             updateResume((d) => {
-                              d.experience[idx].bullets[bIdx] = e.target.value;
+                              d.personal.links[i].platform = e.target.value as typeof lnk.platform;
+                            })
+                          }
+                        >
+                          <option>LinkedIn</option>
+                          <option>GitHub</option>
+                          <option>Portfolio</option>
+                          <option>Upwork</option>
+                          <option>ORCID</option>
+                          <option>X</option>
+                          <option>Other</option>
+                        </select>
+                        <input
+                          className="studio-input text-xs"
+                          placeholder="Display label"
+                          value={lnk.label}
+                          onChange={(e) =>
+                            updateResume((d) => {
+                              d.personal.links[i].label = e.target.value;
+                            })
+                          }
+                        />
+                        <input
+                          className="studio-input text-xs"
+                          placeholder="https://..."
+                          value={lnk.url}
+                          onChange={(e) =>
+                            updateResume((d) => {
+                              d.personal.links[i].url = e.target.value;
                             })
                           }
                         />
                         <button
                           type="button"
-                          title="AI Refine Bullet (with Multi-AI Failover)"
-                          disabled={improvingBulletKey === `${idx}-${bIdx}` || !b.trim()}
-                          onClick={() => handleImproveBullet(idx, bIdx, b)}
-                          className="swiss-btn shrink-0 bg-[#fff085] px-2 py-1.5 text-[11px] font-bold"
-                        >
-                          <Sparkles className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          type="button"
                           onClick={() =>
                             updateResume((d) => {
-                              d.experience[idx].bullets.splice(bIdx, 1);
+                              d.personal.links.splice(i, 1);
                             })
                           }
-                          className="border border-black bg-white p-1.5 text-red-700"
+                          className="rounded-lg border border-slate-200 bg-white text-rose-600 hover:bg-rose-50"
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
+                          <Trash2 className="mx-auto h-3.5 w-3.5" />
                         </button>
                       </div>
                     ))}
                   </div>
                 </div>
-              ))}
 
-              {/* Projects */}
-              <div className="border-t-2 border-black pt-3">
-                <div className="mb-2 flex items-center justify-between">
-                  <h3 className="text-xs font-bold uppercase tracking-wider">Projects &amp; Case Studies</h3>
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                  <div className="studio-panel p-3.5">
+                    <div className="mb-2 flex items-center justify-between">
+                      <span className="text-xs font-bold text-slate-700">Passport Photo</span>
+                      <label className="flex items-center gap-1.5 text-xs font-medium text-slate-600">
+                        <input
+                          type="checkbox"
+                          checked={resume.design.showPhoto}
+                          onChange={(e) =>
+                            updateResume((d) => {
+                              d.design.showPhoto = e.target.checked;
+                            })
+                          }
+                          className="accent-indigo-600"
+                        />
+                        Show on CV
+                      </label>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <label className="studio-btn cursor-pointer border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-50">
+                        <Camera className="h-3.5 w-3.5" /> Upload &amp; Crop
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            if (!f) return;
+                            const reader = new FileReader();
+                            reader.onload = () => setCropSrc(String(reader.result));
+                            reader.readAsDataURL(f);
+                            e.target.value = '';
+                          }}
+                        />
+                      </label>
+                      {resume.personal.photoDataUrl && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateResume((d) => {
+                              d.personal.photoDataUrl = '';
+                            })
+                          }
+                          className="text-xs font-semibold text-rose-600 hover:underline"
+                        >
+                          Remove
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="mb-1.5 flex items-center justify-between">
+                      <span className="text-xs font-bold text-slate-700">Digital Signature</span>
+                      <label className="flex items-center gap-1.5 text-xs font-medium text-slate-600">
+                        <input
+                          type="checkbox"
+                          checked={resume.design.showSignature}
+                          onChange={(e) =>
+                            updateResume((d) => {
+                              d.design.showSignature = e.target.checked;
+                            })
+                          }
+                          className="accent-indigo-600"
+                        />
+                        Show on CV
+                      </label>
+                    </div>
+                    <SignaturePadWidget
+                      value={resume.personal.signatureDataUrl}
+                      onChange={(url) =>
+                        updateResume((d) => {
+                          d.personal.signatureDataUrl = url;
+                        })
+                      }
+                    />
+                  </div>
+                </div>
+
+                <div className="studio-panel p-3.5">
+                  <label className="flex items-center gap-2 text-xs font-bold text-slate-700">
+                    <input
+                      type="checkbox"
+                      checked={resume.design.showPersonalExtras}
+                      onChange={(e) =>
+                        updateResume((d) => {
+                          d.design.showPersonalExtras = e.target.checked;
+                        })
+                      }
+                      className="accent-indigo-600"
+                    />
+                    Include Regional / Gov Personal Details (Father/Mother Name, DOB, Blood Group, Nationality)
+                  </label>
+                  {resume.design.showPersonalExtras && (
+                    <div className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                      <input
+                        className="studio-input text-xs"
+                        placeholder="Father's Name"
+                        value={resume.personal.fatherName}
+                        onChange={(e) =>
+                          updateResume((d) => {
+                            d.personal.fatherName = e.target.value;
+                          })
+                        }
+                      />
+                      <input
+                        className="studio-input text-xs"
+                        placeholder="Mother's Name"
+                        value={resume.personal.motherName}
+                        onChange={(e) =>
+                          updateResume((d) => {
+                            d.personal.motherName = e.target.value;
+                          })
+                        }
+                      />
+                      <input
+                        className="studio-input text-xs"
+                        placeholder="DOB (DD/MM/YYYY)"
+                        value={resume.personal.dateOfBirth}
+                        onChange={(e) =>
+                          updateResume((d) => {
+                            d.personal.dateOfBirth = e.target.value;
+                          })
+                        }
+                      />
+                      <input
+                        className="studio-input text-xs"
+                        placeholder="Blood Group"
+                        value={resume.personal.bloodGroup}
+                        onChange={(e) =>
+                          updateResume((d) => {
+                            d.personal.bloodGroup = e.target.value;
+                          })
+                        }
+                      />
+                      <input
+                        className="studio-input text-xs"
+                        placeholder="Nationality"
+                        value={resume.personal.nationality}
+                        onChange={(e) =>
+                          updateResume((d) => {
+                            d.personal.nationality = e.target.value;
+                          })
+                        }
+                      />
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* TAB 2: EXPERIENCE & PROJECTS */}
+            {tab === 'experience' && (
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                    Work / Contract / Government Experience
+                  </h3>
                   <button
                     type="button"
                     onClick={() =>
                       updateResume((d) => {
-                        d.projects.push({
-                          id: `prj-${Date.now()}`,
-                          name: 'New Project',
-                          roleOrClient: 'Lead Builder',
-                          url: '',
-                          date: '2026',
-                          techStack: ['React', 'TypeScript'],
-                          bullets: ['Built end-to-end solution with measurable performance gains.'],
+                        d.experience.unshift({
+                          id: `exp-${Date.now()}`,
+                          company: 'New Organization',
+                          role: 'Role Title',
+                          employmentType: 'Full-Time',
+                          location: 'Remote',
+                          startDate: 'Jan 2025',
+                          endDate: 'Present',
+                          current: true,
+                          bullets: ['Delivered measurable project outcomes using modern tooling.'],
                         });
                       })
                     }
-                    className="swiss-btn bg-white px-2.5 py-1 text-xs font-bold"
+                    className="studio-btn bg-indigo-600 px-3 py-1.5 text-xs text-white hover:bg-indigo-700"
                   >
-                    <Plus className="mr-1 inline h-3.5 w-3.5" /> Add Project
+                    <Plus className="h-3.5 w-3.5" /> Add Experience
                   </button>
                 </div>
-                {resume.projects.map((p, idx) => (
-                  <div key={p.id} className="mb-2 border border-black bg-[#f7f7f2] p-2.5 space-y-2">
-                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+
+                {resume.experience.map((exp, idx) => (
+                  <div key={exp.id} className="studio-panel p-3.5 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono-tech text-xs font-bold text-slate-800">
+                        #{idx + 1} — {exp.company || 'Company'}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateResume((d) => {
+                            d.experience.splice(idx, 1);
+                          })
+                        }
+                        className="text-xs font-semibold text-rose-600 hover:underline"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                       <input
-                        className="swiss-input text-xs"
-                        placeholder="Project Name"
-                        value={p.name}
+                        className="studio-input text-xs"
+                        placeholder="Role / Title"
+                        value={exp.role}
                         onChange={(e) =>
                           updateResume((d) => {
-                            d.projects[idx].name = e.target.value;
+                            d.experience[idx].role = e.target.value;
                           })
                         }
                       />
                       <input
-                        className="swiss-input text-xs"
-                        placeholder="Client / Role"
-                        value={p.roleOrClient}
+                        className="studio-input text-xs"
+                        placeholder="Company / Ministry / Client"
+                        value={exp.company}
                         onChange={(e) =>
                           updateResume((d) => {
-                            d.projects[idx].roleOrClient = e.target.value;
+                            d.experience[idx].company = e.target.value;
+                          })
+                        }
+                      />
+                      <select
+                        className="studio-input text-xs"
+                        value={exp.employmentType}
+                        onChange={(e) =>
+                          updateResume((d) => {
+                            d.experience[idx].employmentType = e.target.value as EmploymentType;
+                          })
+                        }
+                      >
+                        <option value="Full-Time">Full-Time</option>
+                        <option value="Contract">Contract</option>
+                        <option value="Freelance">Freelance</option>
+                        <option value="Government">Government</option>
+                        <option value="Consulting">Consulting</option>
+                        <option value="Internship">Internship</option>
+                      </select>
+                      <input
+                        className="studio-input text-xs"
+                        placeholder="Start (e.g. Jan 2023)"
+                        value={exp.startDate}
+                        onChange={(e) =>
+                          updateResume((d) => {
+                            d.experience[idx].startDate = e.target.value;
                           })
                         }
                       />
                       <input
-                        className="swiss-input text-xs"
-                        placeholder="URL"
-                        value={p.url}
+                        className="studio-input text-xs"
+                        placeholder="End (or Present)"
+                        disabled={exp.current}
+                        value={exp.current ? 'Present' : exp.endDate}
                         onChange={(e) =>
                           updateResume((d) => {
-                            d.projects[idx].url = e.target.value;
+                            d.experience[idx].endDate = e.target.value;
+                          })
+                        }
+                      />
+                      <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-700">
+                        <input
+                          type="checkbox"
+                          checked={exp.current}
+                          onChange={(e) =>
+                            updateResume((d) => {
+                              d.experience[idx].current = e.target.checked;
+                            })
+                          }
+                          className="accent-indigo-600"
+                        />
+                        Current Role
+                      </label>
+                      <input
+                        className="studio-input text-xs"
+                        placeholder="Location"
+                        value={exp.location}
+                        onChange={(e) =>
+                          updateResume((d) => {
+                            d.experience[idx].location = e.target.value;
                           })
                         }
                       />
                       <input
-                        className="swiss-input text-xs"
-                        placeholder="Stack (comma-separated)"
-                        value={p.techStack.join(', ')}
+                        className="studio-input text-xs"
+                        placeholder="Optional Pay Grade (GS-13 / Level 11)"
+                        value={exp.gradeOrPayScale ?? ''}
                         onChange={(e) =>
                           updateResume((d) => {
-                            d.projects[idx].techStack = e.target.value
+                            d.experience[idx].gradeOrPayScale = e.target.value;
+                          })
+                        }
+                      />
+                      <input
+                        className="studio-input text-xs"
+                        placeholder="Optional Hrs/Week (40 hrs/wk)"
+                        value={exp.hoursPerWeek ?? ''}
+                        onChange={(e) =>
+                          updateResume((d) => {
+                            d.experience[idx].hoursPerWeek = e.target.value;
+                          })
+                        }
+                      />
+                    </div>
+
+                    <div className="space-y-1.5 pt-1">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[11px] font-bold uppercase text-slate-500">Achievement Bullets</span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateResume((d) => {
+                              d.experience[idx].bullets.push('');
+                            })
+                          }
+                          className="text-xs font-bold text-indigo-600 hover:underline"
+                        >
+                          + Add Bullet
+                        </button>
+                      </div>
+                      {exp.bullets.map((b, bIdx) => (
+                        <div key={bIdx} className="flex items-start gap-1.5">
+                          <textarea
+                            rows={2}
+                            className="studio-input text-xs"
+                            value={b}
+                            onChange={(e) =>
+                              updateResume((d) => {
+                                d.experience[idx].bullets[bIdx] = e.target.value;
+                              })
+                            }
+                          />
+                          <button
+                            type="button"
+                            title="Refine Bullet (AI Failover / Offline Rules)"
+                            disabled={improvingBulletKey === `${idx}-${bIdx}` || !b.trim()}
+                            onClick={() => handleImproveBullet(idx, bIdx, b)}
+                            className="studio-btn shrink-0 border border-amber-200 bg-amber-50 p-2 text-amber-700 hover:bg-amber-100"
+                          >
+                            <Sparkles className={`h-3.5 w-3.5 ${improvingBulletKey === `${idx}-${bIdx}` ? 'animate-spin' : ''}`} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              updateResume((d) => {
+                                d.experience[idx].bullets.splice(bIdx, 1);
+                              })
+                            }
+                            className="rounded-lg border border-slate-200 bg-white p-2 text-rose-600 hover:bg-rose-50"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+
+                <div className="border-t border-slate-200 pt-4">
+                  <div className="mb-2.5 flex items-center justify-between">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700">Projects &amp; Case Studies</h3>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateResume((d) => {
+                          d.projects.push({
+                            id: `prj-${Date.now()}`,
+                            name: 'New Project',
+                            roleOrClient: 'Lead Builder',
+                            url: '',
+                            date: '2026',
+                            techStack: ['React', 'TypeScript'],
+                            bullets: ['Built end-to-end solution with measurable performance gains.'],
+                          });
+                        })
+                      }
+                      className="studio-btn border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 hover:bg-slate-50"
+                    >
+                      <Plus className="h-3.5 w-3.5" /> Add Project
+                    </button>
+                  </div>
+                  {resume.projects.map((p, idx) => (
+                    <div key={p.id} className="studio-panel mb-2 p-3 space-y-2">
+                      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                        <input
+                          className="studio-input text-xs"
+                          placeholder="Project Name"
+                          value={p.name}
+                          onChange={(e) =>
+                            updateResume((d) => {
+                              d.projects[idx].name = e.target.value;
+                            })
+                          }
+                        />
+                        <input
+                          className="studio-input text-xs"
+                          placeholder="Client / Role"
+                          value={p.roleOrClient}
+                          onChange={(e) =>
+                            updateResume((d) => {
+                              d.projects[idx].roleOrClient = e.target.value;
+                            })
+                          }
+                        />
+                        <input
+                          className="studio-input text-xs"
+                          placeholder="URL"
+                          value={p.url}
+                          onChange={(e) =>
+                            updateResume((d) => {
+                              d.projects[idx].url = e.target.value;
+                            })
+                          }
+                        />
+                        <input
+                          className="studio-input text-xs"
+                          placeholder="Stack (comma-separated)"
+                          value={p.techStack.join(', ')}
+                          onChange={(e) =>
+                            updateResume((d) => {
+                              d.projects[idx].techStack = e.target.value
+                                .split(',')
+                                .map((s) => s.trim())
+                                .filter(Boolean);
+                            })
+                          }
+                        />
+                      </div>
+                      <textarea
+                        rows={2}
+                        className="studio-input text-xs"
+                        placeholder="Summary / bullets (one per line)"
+                        value={p.bullets.join('\n')}
+                        onChange={(e) =>
+                          updateResume((d) => {
+                            d.projects[idx].bullets = e.target.value.split('\n');
+                          })
+                        }
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* TAB 3: SKILLS & EDUCATION */}
+            {tab === 'skills-edu' && (
+              <div className="space-y-4">
+                <div>
+                  <div className="mb-2 flex items-center justify-between">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700">Skill Categories</h3>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateResume((d) => {
+                          d.skills.push({ id: `sk-${Date.now()}`, category: 'Tools & Domain', items: [] });
+                        })
+                      }
+                      className="studio-btn border border-slate-200 bg-white px-2.5 py-1 text-xs text-slate-700 hover:bg-slate-50"
+                    >
+                      <Plus className="h-3 w-3" /> Add Group
+                    </button>
+                  </div>
+                  {resume.skills.map((grp, idx) => (
+                    <div key={grp.id} className="studio-panel mb-2 p-3 space-y-2">
+                      <div className="flex gap-2">
+                        <input
+                          className="studio-input text-xs font-bold"
+                          value={grp.category}
+                          onChange={(e) =>
+                            updateResume((d) => {
+                              d.skills[idx].category = e.target.value;
+                            })
+                          }
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateResume((d) => {
+                              d.skills.splice(idx, 1);
+                            })
+                          }
+                          className="rounded-lg border border-slate-200 bg-white px-2.5 text-rose-600 hover:bg-rose-50"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                      <input
+                        className="studio-input text-xs"
+                        placeholder="Comma-separated skills (TypeScript, React, SQL...)"
+                        value={grp.items.join(', ')}
+                        onChange={(e) =>
+                          updateResume((d) => {
+                            d.skills[idx].items = e.target.value
                               .split(',')
                               .map((s) => s.trim())
                               .filter(Boolean);
@@ -891,742 +976,691 @@ export const BuilderLayer: React.FC = () => {
                         }
                       />
                     </div>
-                    <textarea
-                      rows={2}
-                      className="swiss-input text-xs"
-                      placeholder="Summary / bullets (one per line)"
-                      value={p.bullets.join('\n')}
-                      onChange={(e) =>
-                        updateResume((d) => {
-                          d.projects[idx].bullets = e.target.value.split('\n');
-                        })
-                      }
-                    />
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* TAB 3: SKILLS & EDUCATION */}
-          {tab === 'skills-edu' && (
-            <div className="space-y-4">
-              <div>
-                <div className="mb-2 flex items-center justify-between">
-                  <h3 className="text-xs font-bold uppercase tracking-wider">Skill Categories</h3>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      updateResume((d) => {
-                        d.skills.push({ id: `sk-${Date.now()}`, category: 'Tools & Domain', items: [] });
-                      })
-                    }
-                    className="swiss-btn bg-white px-2.5 py-1 text-xs font-bold"
-                  >
-                    <Plus className="mr-1 inline h-3 w-3" /> Add Group
-                  </button>
-                </div>
-                {resume.skills.map((grp, idx) => (
-                  <div key={grp.id} className="mb-2 border border-black bg-[#f7f7f2] p-2.5 space-y-1.5">
-                    <div className="flex gap-2">
-                      <input
-                        className="swiss-input text-xs font-bold"
-                        value={grp.category}
-                        onChange={(e) =>
-                          updateResume((d) => {
-                            d.skills[idx].category = e.target.value;
-                          })
-                        }
-                      />
-                      <button
-                        type="button"
-                        onClick={() =>
-                          updateResume((d) => {
-                            d.skills.splice(idx, 1);
-                          })
-                        }
-                        className="border border-black bg-white px-2 text-red-700"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                    <input
-                      className="swiss-input text-xs"
-                      placeholder="Comma-separated skills (TypeScript, React, SQL...)"
-                      value={grp.items.join(', ')}
-                      onChange={(e) =>
-                        updateResume((d) => {
-                          d.skills[idx].items = e.target.value
-                            .split(',')
-                            .map((s) => s.trim())
-                            .filter(Boolean);
-                        })
-                      }
-                    />
-                  </div>
-                ))}
-              </div>
-
-              <div className="border-t-2 border-black pt-3">
-                <div className="mb-2 flex items-center justify-between">
-                  <h3 className="text-xs font-bold uppercase tracking-wider">Education &amp; Academic Degrees</h3>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      updateResume((d) => {
-                        d.education.push({
-                          id: `edu-${Date.now()}`,
-                          degree: 'Degree / Diploma',
-                          field: '',
-                          institution: 'University / Board',
-                          boardOrUniversity: '',
-                          location: '',
-                          startYear: '2020',
-                          endYear: '2024',
-                          score: '',
-                          honors: '',
-                        });
-                      })
-                    }
-                    className="swiss-btn bg-white px-2.5 py-1 text-xs font-bold"
-                  >
-                    <Plus className="mr-1 inline h-3 w-3" /> Add Education
-                  </button>
-                </div>
-                {resume.education.map((ed, idx) => (
-                  <div key={ed.id} className="mb-2 grid grid-cols-2 gap-2 border border-black bg-[#f7f7f2] p-2.5 sm:grid-cols-3">
-                    <input
-                      className="swiss-input text-xs"
-                      placeholder="Degree / 10th / 12th"
-                      value={ed.degree}
-                      onChange={(e) =>
-                        updateResume((d) => {
-                          d.education[idx].degree = e.target.value;
-                        })
-                      }
-                    />
-                    <input
-                      className="swiss-input text-xs"
-                      placeholder="Institution"
-                      value={ed.institution}
-                      onChange={(e) =>
-                        updateResume((d) => {
-                          d.education[idx].institution = e.target.value;
-                        })
-                      }
-                    />
-                    <input
-                      className="swiss-input text-xs"
-                      placeholder="University / Board"
-                      value={ed.boardOrUniversity}
-                      onChange={(e) =>
-                        updateResume((d) => {
-                          d.education[idx].boardOrUniversity = e.target.value;
-                        })
-                      }
-                    />
-                    <input
-                      className="swiss-input text-xs"
-                      placeholder="Start Year"
-                      value={ed.startYear}
-                      onChange={(e) =>
-                        updateResume((d) => {
-                          d.education[idx].startYear = e.target.value;
-                        })
-                      }
-                    />
-                    <input
-                      className="swiss-input text-xs"
-                      placeholder="End Year"
-                      value={ed.endYear}
-                      onChange={(e) =>
-                        updateResume((d) => {
-                          d.education[idx].endYear = e.target.value;
-                        })
-                      }
-                    />
-                    <div className="flex gap-1">
-                      <input
-                        className="swiss-input text-xs"
-                        placeholder="GPA / %"
-                        value={ed.score}
-                        onChange={(e) =>
-                          updateResume((d) => {
-                            d.education[idx].score = e.target.value;
-                          })
-                        }
-                      />
-                      <button
-                        type="button"
-                        onClick={() =>
-                          updateResume((d) => {
-                            d.education.splice(idx, 1);
-                          })
-                        }
-                        className="border border-black bg-white px-2 text-red-700"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {/* Languages */}
-              <div className="border-t-2 border-black pt-3">
-                <div className="mb-2 flex items-center justify-between">
-                  <h3 className="text-xs font-bold uppercase tracking-wider">Languages</h3>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      updateResume((d) => {
-                        d.languages.push({ id: `lang-${Date.now()}`, name: 'Spanish', proficiency: 'Conversational' });
-                      })
-                    }
-                    className="swiss-btn bg-white px-2 py-0.5 text-xs font-bold"
-                  >
-                    + Add Language
-                  </button>
-                </div>
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  {resume.languages.map((l, idx) => (
-                    <div key={l.id} className="flex gap-1.5">
-                      <input
-                        className="swiss-input text-xs"
-                        value={l.name}
-                        onChange={(e) =>
-                          updateResume((d) => {
-                            d.languages[idx].name = e.target.value;
-                          })
-                        }
-                      />
-                      <select
-                        className="swiss-input text-xs"
-                        value={l.proficiency}
-                        onChange={(e) =>
-                          updateResume((d) => {
-                            d.languages[idx].proficiency = e.target.value as LanguageItem['proficiency'];
-                          })
-                        }
-                      >
-                        <option>Native</option>
-                        <option>Fluent</option>
-                        <option>Professional</option>
-                        <option>Conversational</option>
-                        <option>Basic</option>
-                      </select>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          updateResume((d) => {
-                            d.languages.splice(idx, 1);
-                          })
-                        }
-                        className="border border-black bg-white px-2 text-red-700"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* TAB 4: CREDENTIALS, GOV, ACADEMIC & CUSTOM SECTIONS */}
-          {tab === 'extras' && (
-            <div className="space-y-4">
-              {/* Certifications */}
-              <div>
-                <div className="mb-2 flex items-center justify-between">
-                  <h3 className="text-xs font-bold uppercase tracking-wider">Certifications &amp; Licenses</h3>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      updateResume((d) => {
-                        d.certifications.push({
-                          id: `cert-${Date.now()}`,
-                          name: 'Certification Name',
-                          issuer: 'Issuing Body',
-                          date: '2026',
-                          credentialId: '',
-                        });
-                      })
-                    }
-                    className="swiss-btn bg-white px-2 py-0.5 text-xs font-bold"
-                  >
-                    + Add Cert
-                  </button>
-                </div>
-                {resume.certifications.map((c, idx) => (
-                  <div key={c.id} className="mb-1.5 grid grid-cols-[1fr_1fr_70px_32px] gap-1.5">
-                    <input
-                      className="swiss-input text-xs"
-                      placeholder="Name"
-                      value={c.name}
-                      onChange={(e) =>
-                        updateResume((d) => {
-                          d.certifications[idx].name = e.target.value;
-                        })
-                      }
-                    />
-                    <input
-                      className="swiss-input text-xs"
-                      placeholder="Issuer"
-                      value={c.issuer}
-                      onChange={(e) =>
-                        updateResume((d) => {
-                          d.certifications[idx].issuer = e.target.value;
-                        })
-                      }
-                    />
-                    <input
-                      className="swiss-input text-xs"
-                      placeholder="Year"
-                      value={c.date}
-                      onChange={(e) =>
-                        updateResume((d) => {
-                          d.certifications[idx].date = e.target.value;
-                        })
-                      }
-                    />
-                    <button
-                      type="button"
-                      onClick={() =>
-                        updateResume((d) => {
-                          d.certifications.splice(idx, 1);
-                        })
-                      }
-                      className="border border-black bg-white text-red-700"
-                    >
-                      <Trash2 className="mx-auto h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-
-              {/* Publications & Awards */}
-              <div className="grid grid-cols-1 gap-3 border-t border-black pt-3 sm:grid-cols-2">
-                <div>
-                  <div className="mb-1.5 flex items-center justify-between">
-                    <span className="text-xs font-bold uppercase">Awards &amp; Honors</span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        updateResume((d) => {
-                          d.awards.push({ id: `aw-${Date.now()}`, title: 'Award', issuer: '', date: '2026', description: '' });
-                        })
-                      }
-                      className="text-xs font-bold text-blue-700"
-                    >
-                      + Add
-                    </button>
-                  </div>
-                  {resume.awards.map((a, idx) => (
-                    <div key={a.id} className="mb-1.5 flex gap-1">
-                      <input
-                        className="swiss-input text-xs"
-                        value={a.title}
-                        onChange={(e) =>
-                          updateResume((d) => {
-                            d.awards[idx].title = e.target.value;
-                          })
-                        }
-                      />
-                      <button
-                        type="button"
-                        onClick={() =>
-                          updateResume((d) => {
-                            d.awards.splice(idx, 1);
-                          })
-                        }
-                        className="border border-black px-2 text-red-700"
-                      >
-                        ×
-                      </button>
-                    </div>
                   ))}
                 </div>
 
-                <div>
-                  <div className="mb-1.5 flex items-center justify-between">
-                    <span className="text-xs font-bold uppercase">Publications / Patents</span>
+                <div className="border-t border-slate-200 pt-3">
+                  <div className="mb-2 flex items-center justify-between">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700">Education &amp; Academic Degrees</h3>
                     <button
                       type="button"
                       onClick={() =>
                         updateResume((d) => {
-                          d.publications.push({
-                            id: `pub-${Date.now()}`,
-                            title: 'Paper or Patent Title',
-                            venue: 'Journal / Patent Office',
-                            date: '2026',
-                            url: '',
-                            authors: '',
+                          d.education.push({
+                            id: `edu-${Date.now()}`,
+                            degree: 'Degree / Diploma',
+                            field: '',
+                            institution: 'University / Board',
+                            boardOrUniversity: '',
+                            location: '',
+                            startYear: '2020',
+                            endYear: '2024',
+                            score: '',
+                            honors: '',
                           });
                         })
                       }
-                      className="text-xs font-bold text-blue-700"
+                      className="studio-btn border border-slate-200 bg-white px-2.5 py-1 text-xs text-slate-700 hover:bg-slate-50"
                     >
-                      + Add
+                      <Plus className="h-3 w-3" /> Add Education
                     </button>
                   </div>
-                  {resume.publications.map((p, idx) => (
-                    <div key={p.id} className="mb-1.5 flex gap-1">
+                  {resume.education.map((ed, idx) => (
+                    <div key={ed.id} className="studio-panel mb-2 grid grid-cols-2 gap-2 p-3 sm:grid-cols-3">
                       <input
-                        className="swiss-input text-xs"
-                        value={p.title}
+                        className="studio-input text-xs"
+                        placeholder="Degree / 10th / 12th"
+                        value={ed.degree}
                         onChange={(e) =>
                           updateResume((d) => {
-                            d.publications[idx].title = e.target.value;
+                            d.education[idx].degree = e.target.value;
                           })
                         }
                       />
-                      <button
-                        type="button"
-                        onClick={() =>
+                      <input
+                        className="studio-input text-xs"
+                        placeholder="Institution"
+                        value={ed.institution}
+                        onChange={(e) =>
                           updateResume((d) => {
-                            d.publications.splice(idx, 1);
+                            d.education[idx].institution = e.target.value;
                           })
                         }
-                        className="border border-black px-2 text-red-700"
-                      >
-                        ×
-                      </button>
+                      />
+                      <input
+                        className="studio-input text-xs"
+                        placeholder="University / Board"
+                        value={ed.boardOrUniversity}
+                        onChange={(e) =>
+                          updateResume((d) => {
+                            d.education[idx].boardOrUniversity = e.target.value;
+                          })
+                        }
+                      />
+                      <input
+                        className="studio-input text-xs"
+                        placeholder="Start Year"
+                        value={ed.startYear}
+                        onChange={(e) =>
+                          updateResume((d) => {
+                            d.education[idx].startYear = e.target.value;
+                          })
+                        }
+                      />
+                      <input
+                        className="studio-input text-xs"
+                        placeholder="End Year"
+                        value={ed.endYear}
+                        onChange={(e) =>
+                          updateResume((d) => {
+                            d.education[idx].endYear = e.target.value;
+                          })
+                        }
+                      />
+                      <div className="flex gap-1">
+                        <input
+                          className="studio-input text-xs"
+                          placeholder="GPA / %"
+                          value={ed.score}
+                          onChange={(e) =>
+                            updateResume((d) => {
+                              d.education[idx].score = e.target.value;
+                            })
+                          }
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateResume((d) => {
+                              d.education.splice(idx, 1);
+                            })
+                          }
+                          className="rounded-lg border border-slate-200 bg-white px-2 text-rose-600 hover:bg-rose-50"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>
-              </div>
 
-              {/* Declaration */}
-              <div className="border-t border-black pt-3">
-                <h3 className="mb-1.5 text-xs font-bold uppercase">Declaration (Optional / Gov &amp; Campus CVs)</h3>
-                <textarea
-                  rows={2}
-                  className="swiss-input mb-2 text-xs"
-                  value={resume.declaration.text}
-                  onChange={(e) =>
-                    updateResume((d) => {
-                      d.declaration.text = e.target.value;
-                    })
-                  }
-                />
-                <div className="grid grid-cols-2 gap-2">
-                  <input
-                    className="swiss-input text-xs"
-                    placeholder="Place"
-                    value={resume.declaration.place}
-                    onChange={(e) =>
-                      updateResume((d) => {
-                        d.declaration.place = e.target.value;
-                      })
-                    }
-                  />
-                  <input
-                    className="swiss-input text-xs"
-                    placeholder="Date"
-                    value={resume.declaration.date}
-                    onChange={(e) =>
-                      updateResume((d) => {
-                        d.declaration.date = e.target.value;
-                      })
-                    }
-                  />
-                </div>
-              </div>
-
-              {/* Unlimited Custom Dynamic Sections */}
-              <div className="border-t-2 border-black pt-3">
-                <div className="mb-2 flex items-center justify-between">
-                  <h3 className="text-xs font-bold uppercase tracking-wider">Custom Universal Sections</h3>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      updateResume((d) => {
-                        d.customSections.push({
-                          id: `cs-${Date.now()}`,
-                          title: 'Security Clearances / Exam Ranks',
-                          visible: true,
-                          items: [{ id: `csi-${Date.now()}`, heading: 'Item Title', subHeading: '', date: '2026', detail: 'Details...' }],
-                        });
-                      })
-                    }
-                    className="swiss-btn bg-black px-2.5 py-1 text-xs font-bold text-white"
-                  >
-                    + New Custom Section
-                  </button>
-                </div>
-                {resume.customSections.map((cs, csIdx) => (
-                  <div key={cs.id} className="mb-2 border border-black bg-[#f7f7f2] p-2.5 space-y-2">
-                    <div className="flex items-center gap-2">
-                      <input
-                        className="swiss-input text-xs font-bold"
-                        value={cs.title}
-                        onChange={(e) =>
-                          updateResume((d) => {
-                            d.customSections[csIdx].title = e.target.value;
-                          })
-                        }
-                      />
-                      <button
-                        type="button"
-                        onClick={() =>
-                          updateResume((d) => {
-                            d.customSections.splice(csIdx, 1);
-                          })
-                        }
-                        className="border border-black bg-white px-2 py-1 text-xs font-bold text-red-700"
-                      >
-                        Delete
-                      </button>
-                    </div>
-                    {cs.items.map((item, iIdx) => (
-                      <div key={item.id} className="grid grid-cols-3 gap-1.5">
+                <div className="border-t border-slate-200 pt-3">
+                  <div className="mb-2 flex items-center justify-between">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700">Languages</h3>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateResume((d) => {
+                          d.languages.push({ id: `lang-${Date.now()}`, name: 'Spanish', proficiency: 'Conversational' });
+                        })
+                      }
+                      className="studio-btn border border-slate-200 bg-white px-2.5 py-1 text-xs text-slate-700"
+                    >
+                      + Add Language
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    {resume.languages.map((l, idx) => (
+                      <div key={l.id} className="flex gap-1.5">
                         <input
-                          className="swiss-input text-xs"
-                          placeholder="Heading"
-                          value={item.heading}
+                          className="studio-input text-xs"
+                          value={l.name}
                           onChange={(e) =>
                             updateResume((d) => {
-                              d.customSections[csIdx].items[iIdx].heading = e.target.value;
+                              d.languages[idx].name = e.target.value;
                             })
                           }
                         />
-                        <input
-                          className="swiss-input text-xs"
-                          placeholder="Date"
-                          value={item.date}
+                        <select
+                          className="studio-input text-xs"
+                          value={l.proficiency}
                           onChange={(e) =>
                             updateResume((d) => {
-                              d.customSections[csIdx].items[iIdx].date = e.target.value;
+                              d.languages[idx].proficiency = e.target.value as LanguageItem['proficiency'];
                             })
                           }
-                        />
-                        <input
-                          className="swiss-input text-xs"
-                          placeholder="Details"
-                          value={item.detail}
-                          onChange={(e) =>
+                        >
+                          <option>Native</option>
+                          <option>Fluent</option>
+                          <option>Professional</option>
+                          <option>Conversational</option>
+                          <option>Basic</option>
+                        </select>
+                        <button
+                          type="button"
+                          onClick={() =>
                             updateResume((d) => {
-                              d.customSections[csIdx].items[iIdx].detail = e.target.value;
+                              d.languages.splice(idx, 1);
                             })
                           }
-                        />
+                          className="rounded-lg border border-slate-200 bg-white px-2 text-rose-600"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
                       </div>
                     ))}
                   </div>
-                ))}
+                </div>
               </div>
-            </div>
-          )}
+            )}
 
-          {/* TAB 5: TEMPLATES, TYPOGRAPHY & SECTION CONTROLS */}
-          {tab === 'design' && (
-            <div className="space-y-4">
-              <div>
-                <h3 className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider">
-                  <Layers className="h-3.5 w-3.5" /> Choose From 8 Industrial &amp; ATS Templates
-                </h3>
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  {TEMPLATE_CATALOG.map((tpl) => {
-                    const active = resume.design.templateId === tpl.id;
-                    return (
+            {/* TAB 4: CREDENTIALS, GOV, ACADEMIC & CUSTOM SECTIONS */}
+            {tab === 'extras' && (
+              <div className="space-y-4">
+                <div>
+                  <div className="mb-2 flex items-center justify-between">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700">Certifications &amp; Licenses</h3>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateResume((d) => {
+                          d.certifications.push({
+                            id: `cert-${Date.now()}`,
+                            name: 'Certification Name',
+                            issuer: 'Issuing Body',
+                            date: '2026',
+                            credentialId: '',
+                          });
+                        })
+                      }
+                      className="studio-btn border border-slate-200 bg-white px-2.5 py-1 text-xs text-slate-700"
+                    >
+                      + Add Cert
+                    </button>
+                  </div>
+                  {resume.certifications.map((c, idx) => (
+                    <div key={c.id} className="mb-1.5 grid grid-cols-[1fr_1fr_70px_34px] gap-1.5">
+                      <input
+                        className="studio-input text-xs"
+                        placeholder="Name"
+                        value={c.name}
+                        onChange={(e) =>
+                          updateResume((d) => {
+                            d.certifications[idx].name = e.target.value;
+                          })
+                        }
+                      />
+                      <input
+                        className="studio-input text-xs"
+                        placeholder="Issuer"
+                        value={c.issuer}
+                        onChange={(e) =>
+                          updateResume((d) => {
+                            d.certifications[idx].issuer = e.target.value;
+                          })
+                        }
+                      />
+                      <input
+                        className="studio-input text-xs"
+                        placeholder="Year"
+                        value={c.date}
+                        onChange={(e) =>
+                          updateResume((d) => {
+                            d.certifications[idx].date = e.target.value;
+                          })
+                        }
+                      />
                       <button
-                        key={tpl.id}
                         type="button"
                         onClick={() =>
                           updateResume((d) => {
-                            d.design.templateId = tpl.id;
-                            d.design.accentColor = tpl.defaultAccent;
-                            d.design.fontFamily = tpl.defaultFont;
+                            d.certifications.splice(idx, 1);
                           })
                         }
-                        className={`border-1.5 border-black p-2.5 text-left transition ${
-                          active ? 'bg-[#eff6ff] shadow-[3px_3px_0_#1d4ed8]' : 'bg-[#f7f7f2] hover:bg-white'
-                        }`}
+                        className="rounded-lg border border-slate-200 bg-white text-rose-600"
                       >
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs font-extrabold">{tpl.name}</span>
-                          <span className="font-mono-tech border border-black bg-white px-1.5 text-[10px] font-bold">
-                            {tpl.columns}
-                          </span>
-                        </div>
-                        <div className="mt-1 text-[11px] text-neutral-600">{tpl.bestFor}</div>
-                        <div className="mt-1 font-mono-tech text-[10px] text-blue-800">{tpl.originNote}</div>
+                        <Trash2 className="mx-auto h-3.5 w-3.5" />
                       </button>
-                    );
-                  })}
+                    </div>
+                  ))}
                 </div>
-              </div>
 
-              {/* Typography & Page Controls */}
-              <div className="grid grid-cols-2 gap-3 border-t-2 border-black pt-3 sm:grid-cols-4">
-                <div>
-                  <label className="mb-1 block text-[11px] font-bold uppercase">Paper Size</label>
-                  <select
-                    className="swiss-input text-xs"
-                    value={resume.design.pageFormat}
-                    onChange={(e) =>
-                      updateResume((d) => {
-                        d.design.pageFormat = e.target.value as 'A4' | 'Letter';
-                      })
-                    }
-                  >
-                    <option value="A4">A4 (210×297mm)</option>
-                    <option value="Letter">US Letter</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="mb-1 block text-[11px] font-bold uppercase">Typography</label>
-                  <select
-                    className="swiss-input text-xs"
-                    value={resume.design.fontFamily}
-                    onChange={(e) =>
-                      updateResume((d) => {
-                        d.design.fontFamily = e.target.value as typeof resume.design.fontFamily;
-                      })
-                    }
-                  >
-                    <option value="sans">IBM Plex Sans</option>
-                    <option value="serif">Classic Serif</option>
-                    <option value="editorial">Source Serif Editorial</option>
-                    <option value="mono">ATS Monospace</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="mb-1 block text-[11px] font-bold uppercase">Font ({resume.design.fontSizePt}pt)</label>
-                  <input
-                    type="range"
-                    min={8.5}
-                    max={12}
-                    step={0.2}
-                    value={resume.design.fontSizePt}
-                    onChange={(e) =>
-                      updateResume((d) => {
-                        d.design.fontSizePt = Number(e.target.value);
-                      })
-                    }
-                    className="w-full accent-blue-700"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-[11px] font-bold uppercase">Margin ({resume.design.marginMm}mm)</label>
-                  <input
-                    type="range"
-                    min={8}
-                    max={22}
-                    step={1}
-                    value={resume.design.marginMm}
-                    onChange={(e) =>
-                      updateResume((d) => {
-                        d.design.marginMm = Number(e.target.value);
-                      })
-                    }
-                    className="w-full accent-blue-700"
-                  />
-                </div>
-              </div>
-
-              {/* Accent Swatches */}
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-bold uppercase">Accent:</span>
-                {ACCENT_SWATCHES.map((hex) => (
-                  <button
-                    key={hex}
-                    type="button"
-                    onClick={() =>
-                      updateResume((d) => {
-                        d.design.accentColor = hex;
-                      })
-                    }
-                    className={`h-6 w-6 border-2 ${resume.design.accentColor === hex ? 'border-black scale-110' : 'border-neutral-400'}`}
-                    style={{ backgroundColor: hex }}
-                  />
-                ))}
-                <input
-                  type="color"
-                  value={resume.design.accentColor}
-                  onChange={(e) =>
-                    updateResume((d) => {
-                      d.design.accentColor = e.target.value;
-                    })
-                  }
-                  className="h-6 w-8 cursor-pointer border border-black"
-                />
-                <label className="ml-4 flex items-center gap-1.5 text-xs font-bold">
-                  Skills Style:
-                  <select
-                    className="border border-black bg-white px-2 py-0.5 text-xs"
-                    value={resume.design.skillsStyle}
-                    onChange={(e) =>
-                      updateResume((d) => {
-                        d.design.skillsStyle = e.target.value as 'tags' | 'inline';
-                      })
-                    }
-                  >
-                    <option value="tags">Chips / Tags</option>
-                    <option value="inline">Inline Plaintext</option>
-                  </select>
-                </label>
-              </div>
-
-              {/* Section Visibility & Ordering */}
-              <div className="border-t-2 border-black pt-3">
-                <h3 className="mb-2 text-xs font-bold uppercase tracking-wider">
-                  Universal Section Visibility &amp; Order
-                </h3>
-                <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-                  {resume.sectionOrder.map((sec, idx) => (
-                    <div
-                      key={sec.id}
-                      className={`flex items-center justify-between border border-black px-2.5 py-1.5 text-xs ${
-                        sec.visible ? 'bg-white font-semibold' : 'bg-[#e5e5dd] text-neutral-500'
-                      }`}
-                    >
+                <div className="grid grid-cols-1 gap-3 border-t border-slate-200 pt-3 sm:grid-cols-2">
+                  <div>
+                    <div className="mb-1.5 flex items-center justify-between">
+                      <span className="text-xs font-bold uppercase text-slate-700">Awards &amp; Honors</span>
                       <button
                         type="button"
-                        onClick={() => toggleSection(sec.id)}
-                        className="flex items-center gap-2 text-left"
+                        onClick={() =>
+                          updateResume((d) => {
+                            d.awards.push({ id: `aw-${Date.now()}`, title: 'Award', issuer: '', date: '2026', description: '' });
+                          })
+                        }
+                        className="text-xs font-bold text-indigo-600"
                       >
-                        {sec.visible ? <Eye className="h-3.5 w-3.5 text-blue-700" /> : <EyeOff className="h-3.5 w-3.5" />}
-                        <span>{sec.label}</span>
+                        + Add
                       </button>
-                      <div className="flex gap-1">
+                    </div>
+                    {resume.awards.map((a, idx) => (
+                      <div key={a.id} className="mb-1.5 flex gap-1">
+                        <input
+                          className="studio-input text-xs"
+                          value={a.title}
+                          onChange={(e) =>
+                            updateResume((d) => {
+                              d.awards[idx].title = e.target.value;
+                            })
+                          }
+                        />
                         <button
                           type="button"
-                          disabled={idx === 0}
-                          onClick={() => moveSection(sec.id, -1)}
-                          className="border border-black px-1 disabled:opacity-30"
+                          onClick={() =>
+                            updateResume((d) => {
+                              d.awards.splice(idx, 1);
+                            })
+                          }
+                          className="rounded-lg border border-slate-200 px-2.5 text-rose-600"
                         >
-                          <ArrowUp className="h-3 w-3" />
-                        </button>
-                        <button
-                          type="button"
-                          disabled={idx === resume.sectionOrder.length - 1}
-                          onClick={() => moveSection(sec.id, 1)}
-                          className="border border-black px-1 disabled:opacity-30"
-                        >
-                          <ArrowDown className="h-3 w-3" />
+                          ×
                         </button>
                       </div>
+                    ))}
+                  </div>
+
+                  <div>
+                    <div className="mb-1.5 flex items-center justify-between">
+                      <span className="text-xs font-bold uppercase text-slate-700">Publications / Patents</span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateResume((d) => {
+                            d.publications.push({
+                              id: `pub-${Date.now()}`,
+                              title: 'Paper or Patent Title',
+                              venue: 'Journal / Patent Office',
+                              date: '2026',
+                              url: '',
+                              authors: '',
+                            });
+                          })
+                        }
+                        className="text-xs font-bold text-indigo-600"
+                      >
+                        + Add
+                      </button>
+                    </div>
+                    {resume.publications.map((p, idx) => (
+                      <div key={p.id} className="mb-1.5 flex gap-1">
+                        <input
+                          className="studio-input text-xs"
+                          value={p.title}
+                          onChange={(e) =>
+                            updateResume((d) => {
+                              d.publications[idx].title = e.target.value;
+                            })
+                          }
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateResume((d) => {
+                              d.publications.splice(idx, 1);
+                            })
+                          }
+                          className="rounded-lg border border-slate-200 px-2.5 text-rose-600"
+                        >
+                          ×
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="border-t border-slate-200 pt-3">
+                  <h3 className="mb-1.5 text-xs font-bold uppercase text-slate-700">Declaration (Gov &amp; Campus CVs)</h3>
+                  <textarea
+                    rows={2}
+                    className="studio-input mb-2 text-xs"
+                    value={resume.declaration.text}
+                    onChange={(e) =>
+                      updateResume((d) => {
+                        d.declaration.text = e.target.value;
+                      })
+                    }
+                  />
+                  <div className="grid grid-cols-2 gap-2">
+                    <input
+                      className="studio-input text-xs"
+                      placeholder="Place"
+                      value={resume.declaration.place}
+                      onChange={(e) =>
+                        updateResume((d) => {
+                          d.declaration.place = e.target.value;
+                        })
+                      }
+                    />
+                    <input
+                      className="studio-input text-xs"
+                      placeholder="Date"
+                      value={resume.declaration.date}
+                      onChange={(e) =>
+                        updateResume((d) => {
+                          d.declaration.date = e.target.value;
+                        })
+                      }
+                    />
+                  </div>
+                </div>
+
+                <div className="border-t border-slate-200 pt-3">
+                  <div className="mb-2 flex items-center justify-between">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700">Custom Universal Sections</h3>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateResume((d) => {
+                          d.customSections.push({
+                            id: `cs-${Date.now()}`,
+                            title: 'Security Clearances / Exam Ranks',
+                            visible: true,
+                            items: [{ id: `csi-${Date.now()}`, heading: 'Item Title', subHeading: '', date: '2026', detail: 'Details...' }],
+                          });
+                        })
+                      }
+                      className="studio-btn bg-slate-900 px-3 py-1.5 text-xs text-white"
+                    >
+                      + New Custom Section
+                    </button>
+                  </div>
+                  {resume.customSections.map((cs, csIdx) => (
+                    <div key={cs.id} className="studio-panel mb-2 p-3 space-y-2">
+                      <div className="flex items-center gap-2">
+                        <input
+                          className="studio-input text-xs font-bold"
+                          value={cs.title}
+                          onChange={(e) =>
+                            updateResume((d) => {
+                              d.customSections[csIdx].title = e.target.value;
+                            })
+                          }
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateResume((d) => {
+                              d.customSections.splice(csIdx, 1);
+                            })
+                          }
+                          className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-rose-600"
+                        >
+                          Delete
+                        </button>
+                      </div>
+                      {cs.items.map((item, iIdx) => (
+                        <div key={item.id} className="grid grid-cols-3 gap-1.5">
+                          <input
+                            className="studio-input text-xs"
+                            placeholder="Heading"
+                            value={item.heading}
+                            onChange={(e) =>
+                              updateResume((d) => {
+                                d.customSections[csIdx].items[iIdx].heading = e.target.value;
+                              })
+                            }
+                          />
+                          <input
+                            className="studio-input text-xs"
+                            placeholder="Date"
+                            value={item.date}
+                            onChange={(e) =>
+                              updateResume((d) => {
+                                d.customSections[csIdx].items[iIdx].date = e.target.value;
+                              })
+                            }
+                          />
+                          <input
+                            className="studio-input text-xs"
+                            placeholder="Details"
+                            value={item.detail}
+                            onChange={(e) =>
+                              updateResume((d) => {
+                                d.customSections[csIdx].items[iIdx].detail = e.target.value;
+                              })
+                            }
+                          />
+                        </div>
+                      ))}
                     </div>
                   ))}
                 </div>
               </div>
-            </div>
-          )}
+            )}
+
+            {/* TAB 5: TEMPLATES & LAYOUT */}
+            {tab === 'design' && (
+              <div className="space-y-5">
+                <div>
+                  <h3 className="mb-2.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-700">
+                    <Layers className="h-3.5 w-3.5 text-indigo-600" /> Choose From 8 Templates
+                  </h3>
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                    {TEMPLATE_CATALOG.map((tpl) => {
+                      const active = resume.design.templateId === tpl.id;
+                      return (
+                        <button
+                          key={tpl.id}
+                          type="button"
+                          onClick={() =>
+                            updateResume((d) => {
+                              d.design.templateId = tpl.id;
+                              d.design.accentColor = tpl.defaultAccent;
+                              d.design.fontFamily = tpl.defaultFont;
+                            })
+                          }
+                          className={`group flex gap-3 rounded-xl border p-3 text-left transition-all ${
+                            active
+                              ? 'border-indigo-500 bg-indigo-50/70 ring-2 ring-indigo-500/20'
+                              : 'border-slate-200 bg-white hover:border-slate-300 hover:shadow-xs'
+                          }`}
+                        >
+                          {/* Mini wireframe preview */}
+                          <div
+                            className="flex h-14 w-11 shrink-0 flex-col gap-1 rounded border bg-white p-1.5 shadow-2xs"
+                            style={{ borderColor: tpl.defaultAccent }}
+                          >
+                            <div className="h-1.5 w-full rounded-xs" style={{ backgroundColor: tpl.defaultAccent }} />
+                            {tpl.columns === '2-Column' ? (
+                              <div className="grid flex-1 grid-cols-[1.4fr_1fr] gap-1">
+                                <div className="space-y-1">
+                                  <div className="h-1 w-full bg-slate-300" />
+                                  <div className="h-1 w-4/5 bg-slate-200" />
+                                  <div className="h-1 w-full bg-slate-200" />
+                                </div>
+                                <div className="space-y-1 border-l border-slate-200 pl-1">
+                                  <div className="h-1 w-full bg-slate-300" />
+                                  <div className="h-1 w-3/4 bg-slate-200" />
+                                </div>
+                              </div>
+                            ) : (
+                              <div className="space-y-1">
+                                <div className="h-1 w-4/5 bg-slate-300" />
+                                <div className="h-1 w-full bg-slate-200" />
+                                <div className="h-1 w-3/4 bg-slate-200" />
+                                <div className="h-1 w-full bg-slate-200" />
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center justify-between gap-1">
+                              <span className="text-xs font-bold text-slate-900">{tpl.name}</span>
+                              <span className="rounded bg-slate-100 px-1.5 py-0.2 font-mono-tech text-[10px] font-semibold text-slate-600">
+                                {tpl.columns}
+                              </span>
+                            </div>
+                            <div className="mt-0.5 text-[11px] text-slate-500">{tpl.bestFor}</div>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3 border-t border-slate-200 pt-4 sm:grid-cols-4">
+                  <div>
+                    <label className="mb-1 block text-[11px] font-bold uppercase text-slate-500">Paper Size</label>
+                    <select
+                      className="studio-input text-xs"
+                      value={resume.design.pageFormat}
+                      onChange={(e) =>
+                        updateResume((d) => {
+                          d.design.pageFormat = e.target.value as 'A4' | 'Letter';
+                        })
+                      }
+                    >
+                      <option value="A4">A4 (210×297mm)</option>
+                      <option value="Letter">US Letter</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[11px] font-bold uppercase text-slate-500">Typography</label>
+                    <select
+                      className="studio-input text-xs"
+                      value={resume.design.fontFamily}
+                      onChange={(e) =>
+                        updateResume((d) => {
+                          d.design.fontFamily = e.target.value as typeof resume.design.fontFamily;
+                        })
+                      }
+                    >
+                      <option value="sans">IBM Plex Sans</option>
+                      <option value="serif">Classic Serif</option>
+                      <option value="editorial">Source Serif Editorial</option>
+                      <option value="mono">ATS Monospace</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[11px] font-bold uppercase text-slate-500">Font ({resume.design.fontSizePt}pt)</label>
+                    <input
+                      type="range"
+                      min={8.5}
+                      max={12}
+                      step={0.2}
+                      value={resume.design.fontSizePt}
+                      onChange={(e) =>
+                        updateResume((d) => {
+                          d.design.fontSizePt = Number(e.target.value);
+                        })
+                      }
+                      className="w-full accent-indigo-600"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[11px] font-bold uppercase text-slate-500">Margin ({resume.design.marginMm}mm)</label>
+                    <input
+                      type="range"
+                      min={8}
+                      max={22}
+                      step={1}
+                      value={resume.design.marginMm}
+                      onChange={(e) =>
+                        updateResume((d) => {
+                          d.design.marginMm = Number(e.target.value);
+                        })
+                      }
+                      className="w-full accent-indigo-600"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-bold uppercase text-slate-600">Accent:</span>
+                  {ACCENT_SWATCHES.map((hex) => (
+                    <button
+                      key={hex}
+                      type="button"
+                      onClick={() =>
+                        updateResume((d) => {
+                          d.design.accentColor = hex;
+                        })
+                      }
+                      className={`h-6 w-6 rounded-full border-2 transition ${
+                        resume.design.accentColor === hex ? 'scale-110 border-slate-900 ring-2 ring-indigo-200' : 'border-white shadow-xs'
+                      }`}
+                      style={{ backgroundColor: hex }}
+                    />
+                  ))}
+                  <input
+                    type="color"
+                    value={resume.design.accentColor}
+                    onChange={(e) =>
+                      updateResume((d) => {
+                        d.design.accentColor = e.target.value;
+                      })
+                    }
+                    className="h-6 w-8 cursor-pointer rounded border border-slate-300"
+                  />
+                  <label className="ml-4 flex items-center gap-1.5 text-xs font-semibold text-slate-700">
+                    Skills Style:
+                    <select
+                      className="studio-input w-auto py-1 text-xs"
+                      value={resume.design.skillsStyle}
+                      onChange={(e) =>
+                        updateResume((d) => {
+                          d.design.skillsStyle = e.target.value as 'tags' | 'inline';
+                        })
+                      }
+                    >
+                      <option value="tags">Chips / Tags</option>
+                      <option value="inline">Inline Plaintext</option>
+                    </select>
+                  </label>
+                </div>
+
+                <div className="border-t border-slate-200 pt-4">
+                  <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-700">
+                    Section Visibility &amp; Ordering
+                  </h3>
+                  <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                    {resume.sectionOrder.map((sec, idx) => (
+                      <div
+                        key={sec.id}
+                        className={`flex items-center justify-between rounded-lg border px-3 py-2 text-xs transition ${
+                          sec.visible ? 'border-slate-200 bg-white font-semibold text-slate-800' : 'border-slate-200 bg-slate-50 text-slate-400'
+                        }`}
+                      >
+                        <button type="button" onClick={() => toggleSection(sec.id)} className="flex items-center gap-2 text-left">
+                          {sec.visible ? <Eye className="h-3.5 w-3.5 text-indigo-600" /> : <EyeOff className="h-3.5 w-3.5" />}
+                          <span>{sec.label}</span>
+                        </button>
+                        <div className="flex gap-1">
+                          <button
+                            type="button"
+                            disabled={idx === 0}
+                            onClick={() => moveSection(sec.id, -1)}
+                            className="rounded border border-slate-200 px-1 py-0.5 hover:bg-slate-100 disabled:opacity-30"
+                          >
+                            <ArrowUp className="h-3 w-3" />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={idx === resume.sectionOrder.length - 1}
+                            onClick={() => moveSection(sec.id, 1)}
+                            className="rounded border border-slate-200 px-1 py-0.5 hover:bg-slate-100 disabled:opacity-30"
+                          >
+                            <ArrowDown className="h-3 w-3" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
 
-        {/* Right Live A4/Letter Preview Column */}
-        <div className="xl:sticky xl:top-4">
-          <div className="no-print mb-2 flex items-center justify-between border-1.5 border-black bg-white px-3 py-1.5">
+        {/* Right Live A4/Letter Preview */}
+        <div className="xl:sticky xl:top-24">
+          <div className="no-print studio-card mb-2.5 flex items-center justify-between px-4 py-2">
             <div className="flex items-center gap-2">
-              <span className="font-mono-tech text-xs font-bold uppercase">Live {resume.design.pageFormat} Preview</span>
-              <span className="font-mono-tech text-[11px] text-neutral-500">
-                ({TEMPLATE_CATALOG.find((t) => t.id === resume.design.templateId)?.name})
+              <span className="text-xs font-bold text-slate-800">Live {resume.design.pageFormat} Preview</span>
+              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
+                {TEMPLATE_CATALOG.find((t) => t.id === resume.design.templateId)?.name}
               </span>
             </div>
             <div className="flex items-center gap-2">
-              <span className="font-mono-tech text-xs font-bold">{Math.round(previewScale * 100)}%</span>
+              <span className="font-mono-tech text-xs font-bold text-slate-600">{Math.round(previewScale * 100)}%</span>
               <input
                 type="range"
                 min={0.45}
@@ -1634,21 +1668,21 @@ export const BuilderLayer: React.FC = () => {
                 step={0.05}
                 value={previewScale}
                 onChange={(e) => setPreviewScale(Number(e.target.value))}
-                className="w-24 accent-blue-700"
+                className="w-24 accent-indigo-600"
               />
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="swiss-btn flex items-center gap-1 bg-black px-2 py-0.5 text-[11px] font-bold text-white"
+                className="studio-btn bg-slate-900 px-2.5 py-1 text-[11px] text-white hover:bg-slate-800"
               >
                 <Download className="h-3 w-3" /> PDF
               </button>
             </div>
           </div>
 
-          <div className="overflow-auto border-2 border-black bg-[#d8d8cf] p-3 print:border-0 print:bg-white print:p-0">
+          <div className="overflow-auto rounded-2xl border border-slate-200 bg-slate-200/70 p-4 print:border-0 print:bg-white print:p-0">
             <div
-              className="print-only-sheet origin-top-left"
+              className="print-only-sheet origin-top-left transition-transform duration-200"
               style={{
                 transform: `scale(${previewScale})`,
                 width: resume.design.pageFormat === 'A4' ? '210mm' : '215.9mm',

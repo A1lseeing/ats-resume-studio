@@ -7,7 +7,6 @@ interface PhotoCropModalProps {
   onClose: () => void;
 }
 
-/** HTML5 Canvas Passport Photo Cropper (adapted from CV Builder's openPhotoCropper) */
 export const PhotoCropModal: React.FC<PhotoCropModalProps> = ({ imageSrc, onSave, onClose }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const imgRef = useRef<HTMLImageElement | null>(null);
@@ -56,7 +55,6 @@ export const PhotoCropModal: React.FC<PhotoCropModalProps> = ({ imageSrc, onSave
     const uiCanvas = canvasRef.current;
     if (!img || !uiCanvas) return;
 
-    // Export crisp 420x490 passport ratio
     const out = document.createElement('canvas');
     out.width = 420;
     out.height = 490;
@@ -78,11 +76,11 @@ export const PhotoCropModal: React.FC<PhotoCropModalProps> = ({ imageSrc, onSave
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="swiss-card w-full max-w-md p-5">
-        <div className="mb-3 flex items-center justify-between border-b-2 border-black pb-2">
-          <h3 className="text-sm font-bold uppercase tracking-wider">Passport Photo Cropper (Drag &amp; Zoom)</h3>
-          <button type="button" onClick={onClose} className="p-1 hover:bg-neutral-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-xs">
+      <div className="studio-card animate-modal-enter w-full max-w-md p-5">
+        <div className="mb-3 flex items-center justify-between border-b border-slate-100 pb-2.5">
+          <h3 className="text-sm font-bold text-slate-900">Passport Photo Cropper (Drag &amp; Zoom)</h3>
+          <button type="button" onClick={onClose} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700">
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -92,7 +90,7 @@ export const PhotoCropModal: React.FC<PhotoCropModalProps> = ({ imageSrc, onSave
             ref={canvasRef}
             width={240}
             height={280}
-            className="cursor-move border-2 border-black bg-white touch-none"
+            className="cursor-move rounded-xl border border-slate-300 bg-white shadow-inner touch-none"
             onPointerDown={(e) => {
               setDragging(true);
               dragStartRef.current = { x: e.clientX - offset.x, y: e.clientY - offset.y };
@@ -106,7 +104,7 @@ export const PhotoCropModal: React.FC<PhotoCropModalProps> = ({ imageSrc, onSave
           />
 
           <div className="flex w-full items-center gap-2">
-            <ZoomIn className="h-4 w-4 shrink-0" />
+            <ZoomIn className="h-4 w-4 shrink-0 text-slate-500" />
             <input
               type="range"
               min={1}
@@ -114,21 +112,17 @@ export const PhotoCropModal: React.FC<PhotoCropModalProps> = ({ imageSrc, onSave
               step={0.05}
               value={zoom}
               onChange={(e) => setZoom(Number(e.target.value))}
-              className="w-full accent-blue-700"
+              className="w-full accent-indigo-600"
             />
-            <span className="font-mono-tech text-xs font-bold">{zoom.toFixed(1)}x</span>
+            <span className="font-mono-tech text-xs font-bold text-slate-700">{zoom.toFixed(1)}x</span>
           </div>
         </div>
 
         <div className="mt-4 flex justify-end gap-2">
-          <button type="button" onClick={onClose} className="swiss-btn bg-white px-3 py-1.5 text-xs font-bold">
+          <button type="button" onClick={onClose} className="studio-btn border border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-700 hover:bg-slate-50">
             Cancel
           </button>
-          <button
-            type="button"
-            onClick={handleApply}
-            className="swiss-btn flex items-center gap-1.5 bg-blue-700 px-3 py-1.5 text-xs font-bold text-white"
-          >
+          <button type="button" onClick={handleApply} className="studio-btn bg-indigo-600 px-4 py-2 text-xs text-white hover:bg-indigo-700">
             <Check className="h-3.5 w-3.5" /> Apply Photo
           </button>
         </div>
@@ -142,7 +136,6 @@ interface SignaturePadProps {
   onChange: (dataUrl: string) => void;
 }
 
-/** Dual Upload + Freehand Canvas Signature Pad (adapted from CV Builder) */
 export const SignaturePadWidget: React.FC<SignaturePadProps> = ({ value, onChange }) => {
   const [mode, setMode] = useState<'draw' | 'upload'>('draw');
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -188,25 +181,29 @@ export const SignaturePadWidget: React.FC<SignaturePadProps> = ({ value, onChang
   };
 
   return (
-    <div className="border-1.5 border-black bg-[#f7f7f2] p-3">
+    <div className="studio-panel p-3">
       <div className="mb-2 flex items-center justify-between gap-2">
-        <div className="flex gap-1.5">
+        <div className="flex gap-1 rounded-lg bg-slate-200/70 p-0.5">
           <button
             type="button"
             onClick={() => setMode('draw')}
-            className={`border border-black px-2 py-1 text-xs font-bold ${mode === 'draw' ? 'bg-black text-white' : 'bg-white'}`}
+            className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${
+              mode === 'draw' ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-600'
+            }`}
           >
             <PenTool className="mr-1 inline h-3 w-3" /> Draw
           </button>
           <button
             type="button"
             onClick={() => setMode('upload')}
-            className={`border border-black px-2 py-1 text-xs font-bold ${mode === 'upload' ? 'bg-black text-white' : 'bg-white'}`}
+            className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${
+              mode === 'upload' ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-600'
+            }`}
           >
             <Upload className="mr-1 inline h-3 w-3" /> Upload
           </button>
         </div>
-        <button type="button" onClick={clearCanvas} className="text-xs font-semibold text-red-700 hover:underline">
+        <button type="button" onClick={clearCanvas} className="text-xs font-semibold text-rose-600 hover:underline">
           <Eraser className="mr-1 inline h-3 w-3" /> Clear
         </button>
       </div>
@@ -216,7 +213,7 @@ export const SignaturePadWidget: React.FC<SignaturePadProps> = ({ value, onChang
           ref={canvasRef}
           width={320}
           height={96}
-          className="w-full cursor-crosshair border border-black bg-white touch-none"
+          className="w-full cursor-crosshair rounded-lg border border-slate-300 bg-white touch-none"
           onPointerDown={(e) => {
             const ctx = e.currentTarget.getContext('2d');
             if (!ctx) return;
@@ -243,13 +240,13 @@ export const SignaturePadWidget: React.FC<SignaturePadProps> = ({ value, onChang
           }}
         />
       ) : (
-        <input type="file" accept="image/*" onChange={handleUpload} className="text-xs" />
+        <input type="file" accept="image/*" onChange={handleUpload} className="text-xs text-slate-600" />
       )}
 
       {value && (
-        <div className="mt-2 flex items-center gap-2 border-t border-black/20 pt-2">
-          <span className="font-mono-tech text-[11px] uppercase text-neutral-600">Saved:</span>
-          <img src={value} alt="Signature preview" className="h-8 border border-black/30 bg-white px-2" />
+        <div className="mt-2 flex items-center gap-2 border-t border-slate-200 pt-2">
+          <span className="text-[11px] font-medium text-slate-500">Saved:</span>
+          <img src={value} alt="Signature preview" className="h-8 rounded border border-slate-200 bg-white px-2" />
         </div>
       )}
     </div>

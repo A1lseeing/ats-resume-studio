@@ -61,41 +61,39 @@ export const AIVaultLayer: React.FC = () => {
   };
 
   return (
-    <div className="space-y-5">
-      {/* Header & GitHub Security Note */}
-      <div className="swiss-card bg-[#f7f7f2] p-4">
+    <div className="space-y-5 animate-layer-enter">
+      <div className="studio-card p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="flex items-center gap-2 text-base font-extrabold uppercase tracking-tight">
-              <KeyRound className="h-4 w-4 text-blue-700" /> Layer 4: Multi-AI Free-Tier Failover Vault
+            <h2 className="flex items-center gap-2 text-lg font-bold tracking-tight text-slate-900">
+              <KeyRound className="h-5 w-5 text-indigo-600" /> Multi-AI Free-Tier Failover Vault
             </h2>
-            <p className="mt-1 text-xs text-neutral-700">
-              Add multiple free-tier API keys below in priority order. When Slot #1 hits rate limits (`429`), exhausts daily quota (`402`), or times out (&gt;16s), the router places it in cooldown and automatically switches to Slot #2, #3, #4 — falling back to our offline deterministic engine if all keys are exhausted.
+            <p className="mt-1 text-xs text-slate-500">
+              Configure multiple free-tier AI API keys in priority order. When Slot #1 hits rate limits (429), exhausts quota (402), or times out (&gt;16s), the router places it in cooldown and automatically promotes Slot #2, #3, #4.
             </p>
           </div>
           <button
             type="button"
             onClick={resetAllCooldowns}
-            className="swiss-btn flex items-center gap-1.5 bg-white px-3 py-1.5 text-xs font-bold"
+            className="studio-btn border border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-700 hover:bg-slate-50"
           >
             <RefreshCw className="h-3.5 w-3.5" /> Reset All Cooldowns
           </button>
         </div>
 
-        <div className="mt-3 flex items-center gap-2 border border-emerald-900 bg-emerald-50 px-3 py-2 text-xs text-emerald-950">
-          <ShieldCheck className="h-4 w-4 shrink-0" />
+        <div className="mt-4 flex items-center gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5 text-xs text-emerald-900">
+          <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600" />
           <span>
-            <strong>GitHub Pages Safe:</strong> API keys stay strictly inside your browser&apos;s `localStorage` and go directly to the selected AI provider. Nothing is stored in the GitHub repository or sent to a third-party server.
+            <strong>Zero-Server Privacy:</strong> Your keys remain strictly in your browser&apos;s `localStorage` and are never uploaded to GitHub or any backend.
           </span>
         </div>
       </div>
 
-      {/* Add Provider Bar */}
-      <div className="swiss-card flex flex-wrap items-center justify-between gap-3 p-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-bold uppercase">Add Backup Provider Slot:</span>
+      <div className="studio-card flex flex-wrap items-center justify-between gap-3 p-4">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span className="text-xs font-bold uppercase tracking-wider text-slate-600">Add Provider Slot:</span>
           <select
-            className="swiss-input w-64 text-xs font-semibold"
+            className="studio-input w-64 text-xs font-medium"
             value={newProvider}
             onChange={(e) => setNewProvider(e.target.value as AIProviderId)}
           >
@@ -108,14 +106,14 @@ export const AIVaultLayer: React.FC = () => {
           <button
             type="button"
             onClick={handleAddSlot}
-            className="swiss-btn flex items-center gap-1 bg-black px-3 py-1.5 text-xs font-bold text-white"
+            className="studio-btn bg-slate-900 px-3.5 py-2 text-xs text-white hover:bg-slate-800"
           >
-            <Plus className="h-3.5 w-3.5" /> Add Slot to Failover Chain
+            <Plus className="h-3.5 w-3.5" /> Add Slot
           </button>
         </div>
 
-        <div className="font-mono-tech text-xs font-bold">
-          Active Ready Keys:{' '}
+        <div className="font-mono-tech rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-700">
+          Ready:{' '}
           {
             sortedSlots.filter(
               (s) => s.enabled && (s.provider === 'ollama' || s.apiKey.trim().length > 0) && s.cooldownUntil <= now
@@ -125,7 +123,6 @@ export const AIVaultLayer: React.FC = () => {
         </div>
       </div>
 
-      {/* Ordered Failover Slots */}
       <div className="space-y-3">
         {sortedSlots.map((slot, idx) => {
           const preset = PROVIDER_PRESETS.find((p) => p.provider === slot.provider);
@@ -133,38 +130,39 @@ export const AIVaultLayer: React.FC = () => {
           const testRes = testResults[slot.id];
 
           return (
-            <div key={slot.id} className="swiss-card p-4">
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-black pb-2">
-                <div className="flex items-center gap-2">
-                  <span className="font-mono-tech border-1.5 border-black bg-[#fff085] px-2 py-0.5 text-xs font-black">
-                    PRIORITY #{idx + 1}
+            <div key={slot.id} className="studio-card p-4">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded-lg bg-indigo-50 px-2.5 py-1 font-mono-tech text-xs font-bold text-indigo-700">
+                    #{idx + 1}
                   </span>
                   <input
-                    className="border border-black bg-[#f7f7f2] px-2 py-0.5 text-xs font-extrabold"
+                    className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-bold text-slate-900 focus:border-indigo-500 focus:outline-none"
                     value={slot.label}
                     onChange={(e) => updateAISlot(slot.id, { label: e.target.value })}
                   />
                   {coolingSecs > 0 ? (
-                    <span className="font-mono-tech border border-red-900 bg-red-100 px-2 py-0.5 text-[11px] font-bold text-red-900">
+                    <span className="rounded-full bg-rose-50 px-2.5 py-0.5 font-mono-tech text-[11px] font-bold text-rose-700">
                       COOLDOWN ({coolingSecs}s)
                     </span>
                   ) : slot.enabled && (slot.provider === 'ollama' || slot.apiKey.trim()) ? (
-                    <span className="font-mono-tech border border-emerald-900 bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-900">
+                    <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 font-mono-tech text-[11px] font-bold text-emerald-700">
                       READY
                     </span>
                   ) : (
-                    <span className="font-mono-tech border border-neutral-500 bg-neutral-100 px-2 py-0.5 text-[11px] font-bold text-neutral-600">
+                    <span className="rounded-full bg-slate-100 px-2.5 py-0.5 font-mono-tech text-[11px] font-semibold text-slate-500">
                       NEEDS KEY
                     </span>
                   )}
                 </div>
 
                 <div className="flex items-center gap-1.5">
-                  <label className="mr-2 flex items-center gap-1 text-xs font-bold">
+                  <label className="mr-2 flex items-center gap-1.5 text-xs font-semibold text-slate-600">
                     <input
                       type="checkbox"
                       checked={slot.enabled}
                       onChange={(e) => updateAISlot(slot.id, { enabled: e.target.checked })}
+                      className="accent-indigo-600"
                     />
                     Enabled
                   </label>
@@ -172,8 +170,7 @@ export const AIVaultLayer: React.FC = () => {
                     type="button"
                     disabled={idx === 0}
                     onClick={() => moveAISlotPriority(slot.id, -1)}
-                    className="swiss-btn bg-white p-1 disabled:opacity-30"
-                    title="Move Up"
+                    className="studio-btn border border-slate-200 bg-white p-1.5 text-slate-600 disabled:opacity-30"
                   >
                     <ArrowUp className="h-3.5 w-3.5" />
                   </button>
@@ -181,8 +178,7 @@ export const AIVaultLayer: React.FC = () => {
                     type="button"
                     disabled={idx === sortedSlots.length - 1}
                     onClick={() => moveAISlotPriority(slot.id, 1)}
-                    className="swiss-btn bg-white p-1 disabled:opacity-30"
-                    title="Move Down"
+                    className="studio-btn border border-slate-200 bg-white p-1.5 text-slate-600 disabled:opacity-30"
                   >
                     <ArrowDown className="h-3.5 w-3.5" />
                   </button>
@@ -190,26 +186,25 @@ export const AIVaultLayer: React.FC = () => {
                     type="button"
                     disabled={testingId === slot.id || (preset?.requiresKey && !slot.apiKey.trim())}
                     onClick={() => handleTest(slot.id)}
-                    className="swiss-btn flex items-center gap-1 bg-blue-700 px-2.5 py-1 text-[11px] font-bold text-white"
+                    className="studio-btn bg-indigo-600 px-3 py-1.5 text-[11px] text-white hover:bg-indigo-700"
                   >
                     <Zap className="h-3 w-3" /> {testingId === slot.id ? 'Testing...' : 'Test'}
                   </button>
                   <button
                     type="button"
                     onClick={() => removeAISlot(slot.id)}
-                    className="swiss-btn bg-white p-1 text-red-700"
-                    title="Delete Slot"
+                    className="studio-btn border border-slate-200 bg-white p-1.5 text-rose-600 hover:bg-rose-50"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 gap-2.5 md:grid-cols-3">
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
                 <div>
-                  <label className="mb-1 block text-[11px] font-bold uppercase">Model ID</label>
+                  <label className="mb-1 block text-[11px] font-bold uppercase text-slate-500">Model ID</label>
                   <input
-                    className="swiss-input font-mono-tech text-xs"
+                    className="studio-input font-mono-tech text-xs"
                     value={slot.model}
                     list={`models-${slot.id}`}
                     onChange={(e) => updateAISlot(slot.id, { model: e.target.value })}
@@ -224,22 +219,17 @@ export const AIVaultLayer: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="mb-1 flex items-center justify-between text-[11px] font-bold uppercase">
+                  <label className="mb-1 flex items-center justify-between text-[11px] font-bold uppercase text-slate-500">
                     <span>Free-Tier API Key</span>
                     {preset && (
-                      <a
-                        href={preset.freeTierUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-blue-700 hover:underline"
-                      >
-                        Get Free Key <ExternalLink className="inline h-2.5 w-2.5" />
+                      <a href={preset.freeTierUrl} target="_blank" rel="noreferrer" className="text-indigo-600 hover:underline">
+                        Get Key <ExternalLink className="inline h-2.5 w-2.5" />
                       </a>
                     )}
                   </label>
                   <input
                     type="password"
-                    className="swiss-input font-mono-tech text-xs"
+                    className="studio-input font-mono-tech text-xs"
                     placeholder={preset?.requiresKey ? 'Paste API key...' : 'Optional for local Ollama'}
                     value={slot.apiKey}
                     onChange={(e) => updateAISlot(slot.id, { apiKey: e.target.value, cooldownUntil: 0 })}
@@ -247,17 +237,17 @@ export const AIVaultLayer: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-[11px] font-bold uppercase">Base Endpoint URL</label>
+                  <label className="mb-1 block text-[11px] font-bold uppercase text-slate-500">Base Endpoint URL</label>
                   <input
-                    className="swiss-input font-mono-tech text-xs"
+                    className="studio-input font-mono-tech text-xs"
                     value={slot.baseUrl}
                     onChange={(e) => updateAISlot(slot.id, { baseUrl: e.target.value })}
                   />
                 </div>
               </div>
 
-              <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                <span className="text-neutral-600">{preset?.freeTierNote}</span>
+              <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+                <span>{preset?.freeTierNote}</span>
                 <div className="font-mono-tech flex items-center gap-3">
                   <span>OK: {slot.successCount}</span>
                   <span>Fail: {slot.failCount}</span>
@@ -267,10 +257,10 @@ export const AIVaultLayer: React.FC = () => {
 
               {(testRes || slot.lastError) && (
                 <div
-                  className={`mt-2 border px-2.5 py-1 text-[11px] font-semibold ${
+                  className={`mt-2.5 rounded-lg border px-3 py-1.5 text-[11px] font-semibold ${
                     testRes?.ok
-                      ? 'border-emerald-800 bg-emerald-50 text-emerald-900'
-                      : 'border-red-800 bg-red-50 text-red-900'
+                      ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                      : 'border-rose-200 bg-rose-50 text-rose-800'
                   }`}
                 >
                   {testRes ? testRes.message : slot.lastError}
@@ -281,23 +271,22 @@ export const AIVaultLayer: React.FC = () => {
         })}
       </div>
 
-      {/* Live Failover Telemetry Log */}
-      <div className="swiss-card p-4">
-        <h3 className="mb-2 flex items-center gap-1.5 border-b-2 border-black pb-1.5 text-xs font-extrabold uppercase tracking-wider">
-          <Activity className="h-4 w-4" /> AI Router &amp; Failover Telemetry Log
+      <div className="studio-card p-5">
+        <h3 className="mb-2.5 flex items-center gap-1.5 border-b border-slate-100 pb-2 text-xs font-bold uppercase tracking-wider text-slate-700">
+          <Activity className="h-4 w-4 text-indigo-600" /> AI Router &amp; Failover Telemetry Log
         </h3>
         {telemetry.length === 0 ? (
-          <p className="text-xs text-neutral-600">
+          <p className="text-xs text-slate-500">
             No AI calls executed yet. Run bullet refinement or JD tailoring to observe live provider routing &amp; failover.
           </p>
         ) : (
-          <div className="max-h-56 space-y-1 overflow-auto font-mono-tech text-[11px]">
+          <div className="max-h-56 space-y-1.5 overflow-auto font-mono-tech text-[11px]">
             {telemetry.map((t) => (
-              <div key={t.id} className="flex flex-wrap items-center justify-between border-b border-neutral-200 py-1">
-                <span>
+              <div key={t.id} className="flex flex-wrap items-center justify-between rounded-lg bg-slate-50 px-3 py-1.5">
+                <span className="text-slate-800">
                   <strong>[{t.status.toUpperCase()}]</strong> {t.task} → {t.slotLabel} ({t.model})
                 </span>
-                <span className="text-neutral-600">
+                <span className="text-slate-500">
                   {t.latencyMs}ms • {t.message}
                 </span>
               </div>
