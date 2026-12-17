@@ -85,12 +85,7 @@ function safeSave(key: string, val: unknown): void {
   }
 }
 
-const DEFAULT_JD = `Senior Full-Stack Engineer (TypeScript / React / Cloud)
-We are looking for a Senior Full-Stack Engineer to architect customer-facing React and TypeScript applications and resilient Node.js / Python APIs on AWS and Kubernetes.
-Requirements:
-- 4+ years building production web apps with React, Next.js, TypeScript, and PostgreSQL/Redis.
-- Experience with Docker, CI/CD (GitHub Actions), Terraform, and observability (OpenTelemetry).
-- Bonus: AWS Certifications, open-source portfolio/GitHub projects, and strong technical communication.`;
+const DEFAULT_JD = '';
 
 const DEFAULT_JOB_KEYS: JobApiKeys = {
   usajobsKey: '',
@@ -139,7 +134,7 @@ interface AppState {
   jobApiKeys: JobApiKeys;
   updateJobApiKeys: (patch: Partial<JobApiKeys>) => void;
   applications: TrackedApplication[];
-  trackJob: (job: JobListing, status?: TrackedApplication['status']) => void;
+  trackJob: (job: JobListing, status?: TrackedApplication['status']) => boolean;
   updateApplicationStatus: (id: string, status: TrackedApplication['status']) => void;
   removeApplication: (id: string) => void;
 
@@ -156,10 +151,11 @@ interface AppState {
   // User Account & Saved Vault
   currentUser: UserAccount | null;
   savedResumes: SavedResumeEntry[];
+  isEmailRegistered: (email: string) => boolean;
   signUp: (params: { name: string; email: string; password: string }) => { ok: boolean; message: string };
   signIn: (params: { email: string; password: string }) => { ok: boolean; message: string };
   signOut: () => void;
-  saveCurrentResumeAs: (title: string) => void;
+  saveCurrentResumeAs: (title: string) => boolean;
   loadSavedResume: (id: string) => void;
   deleteSavedResume: (id: string) => void;
   exportAccountBundle: () => string;
@@ -341,30 +337,45 @@ export const useAppStore = create<AppState>((set, get) => ({
       return { jobApiKeys: next };
     }),
 
-  applications: safeLoad<TrackedApplication[]>(STORAGE_KEYS.applications, []),
-  trackJob: (job, status = 'Saved') =>
-    set((state) => {
-      const exists = state.applications.some((a) => a.id === job.id);
-      const entry: TrackedApplication = {
-        id: job.id,
-        title: job.title,
-        company: job.company,
-        location: job.location,
-        category: job.category,
-        sourceLabel: job.sourceLabel,
-        url: job.url,
-        status,
-        matchScore: job.matchScore ?? 0,
-        notes: '',
-        descriptionText: job.descriptionText,
-        updatedAt: new Date().toISOString().slice(0, 10),
-      };
-      const next = exists
-        ? state.applications.map((a) => (a.id === job.id ? { ...a, status, updatedAt: entry.updatedAt } : a))
-        : [entry, ...state.applications];
-      safeSave(STORAGE_KEYS.applications, next);
-      return { applications: next };
-    }),
+  applications: (() => {
+    const uid = safeLoad<string | null>(STORAGE_KEYS.sessionUserId, null);
+    if (!uid) return [];
+    const users = loadUsersMap();
+    return users[uid]?.applications ?? safeLoad<TrackedApplication[]>(STORAGE_KEYS.applications, []);
+  })(),
+
+  trackJob: (job, status = 'Saved') => {
+    const state = get();
+    if (!state.currentUser) {
+      return false;
+    }
+    const exists = state.applications.some((a) => a.id === job.id);
+    const entry: TrackedApplication = {
+      id: job.id,
+      title: job.title,
+      company: job.company,
+      location: job.location,
+      category: job.category,
+      sourceLabel: job.sourceLabel,
+      url: job.url,
+      status,
+      matchScore: job.matchScore ?? 0,
+      notes: '',
+      descriptionText: job.descriptionText,
+      updatedAt: new Date().toISOString().slice(0, 10),
+    };
+    const next = exists
+      ? state.applications.map((a) => (a.id === job.id ? { ...a, status, updatedAt: entry.updatedAt } : a))
+      : [entry, ...state.applications];
+    safeSave(STORAGE_KEYS.applications, next);
+    const users = loadUsersMap();
+    if (users[state.currentUser.id]) {
+      users[state.currentUser.id].applications = next;
+      saveUsersMap(users);
+    }
+    set({ applications: next });
+    return true;
+  },
 
   updateApplicationStatus: (id, status) =>
     set((state) => {
@@ -464,8 +475,14 @@ export const useAppStore = create<AppState>((set, get) => ({
       const users = loadUsersMap();
       if (users[uid]?.savedResumes) return users[uid].savedResumes;
     }
-    return safeLoad<SavedResumeEntry[]>(STORAGE_KEYS.savedResumesGuest, []);
+    return [];
   })(),
+
+  isEmailRegistered: (email) => {
+    const clean = email.trim().toLowerCase();
+    const users = loadUsersMap();
+    return Object.values(users).some((u) => u.email.toLowerCase() === clean);
+  },
 
   signUp: ({ name, email, password }) => {
     const cleanEmail = email.trim().toLowerCase();
@@ -559,11 +576,15 @@ export const useAppStore = create<AppState>((set, get) => ({
       }
     }
     safeSave(STORAGE_KEYS.sessionUserId, null);
-    set({ currentUser: null });
+    safeSave(STORAGE_KEYS.applications, []);
+    set({ currentUser: null, savedResumes: [], applications: [] });
   },
 
   saveCurrentResumeAs: (title) => {
     const state = get();
+    if (!state.currentUser) {
+      return false;
+    }
     const cleanTitle = title.trim() || `${state.resume.personal.fullName} — ${state.resume.personal.targetRole || 'CV'}`;
     const entry: SavedResumeEntry = {
       id: `cv-${Date.now()}`,
@@ -574,17 +595,14 @@ export const useAppStore = create<AppState>((set, get) => ({
       data: structuredClone(state.resume),
     };
     const next = [entry, ...state.savedResumes];
-    if (state.currentUser) {
-      const users = loadUsersMap();
-      if (users[state.currentUser.id]) {
-        users[state.currentUser.id].savedResumes = next;
-        users[state.currentUser.id].activeResume = state.resume;
-        saveUsersMap(users);
-      }
-    } else {
-      safeSave(STORAGE_KEYS.savedResumesGuest, next);
+    const users = loadUsersMap();
+    if (users[state.currentUser.id]) {
+      users[state.currentUser.id].savedResumes = next;
+      users[state.currentUser.id].activeResume = state.resume;
+      saveUsersMap(users);
     }
     set({ savedResumes: next });
+    return true;
   },
 
   loadSavedResume: (id) => {
@@ -618,7 +636,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     const s = get();
     return JSON.stringify(
       {
-        format: 'forge-cv-account-bundle-v1',
+        format: 'folioai-account-bundle-v1',
         exportedAt: new Date().toISOString(),
         user: s.currentUser,
         activeResume: s.resume,
@@ -634,8 +652,11 @@ export const useAppStore = create<AppState>((set, get) => ({
   importAccountBundle: (jsonText) => {
     try {
       const parsed = JSON.parse(jsonText);
-      if (parsed?.format !== 'forge-cv-account-bundle-v1') {
-        return { ok: false, message: 'Invalid FORGE.CV account backup file.' };
+      if (
+        parsed?.format !== 'folioai-account-bundle-v1' &&
+        parsed?.format !== 'forge-cv-account-bundle-v1'
+      ) {
+        return { ok: false, message: 'Invalid folioAI account backup file.' };
       }
       if (parsed.activeResume) {
         get().setFullResume({ ...EMPTY_RESUME, ...parsed.activeResume });

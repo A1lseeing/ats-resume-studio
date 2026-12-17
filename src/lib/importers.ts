@@ -130,7 +130,7 @@ export function importFromJsonText(jsonText: string): ResumeData {
     };
   }
 
-  throw new Error('Unrecognized JSON schema. Expected FORGE.CV JSON or JSON Resume format.');
+  throw new Error('Unrecognized JSON schema. Expected folioAI JSON or JSON Resume format.');
 }
 
 /** Selective LinkedIn Data Export .zip parser (adapted from Reactive Resume's linkedin.ts) */

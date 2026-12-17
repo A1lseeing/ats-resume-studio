@@ -1,7 +1,9 @@
 import React, { useRef, useState } from 'react';
 import {
+  ArrowLeft,
   ArrowRight,
   BookmarkCheck,
+  CheckCircle2,
   Download,
   Eye,
   EyeOff,
@@ -11,15 +13,34 @@ import {
   LogIn,
   LogOut,
   Mail,
+  MailCheck,
   Plus,
+  RefreshCw,
+  Settings2,
   ShieldCheck,
   Trash2,
   Upload,
   User,
   UserPlus,
+  Wand2,
 } from 'lucide-react';
+import {
+  loadEmailJsConfig,
+  saveEmailJsConfig,
+  sendEmailVerificationCode,
+  type EmailJsConfig,
+} from '../lib/emailVerify';
 import { useAppStore } from '../store/useAppStore';
 import { MagneticButton, MagneticGlassCard } from './Magnetic';
+
+interface PendingVerification {
+  name: string;
+  email: string;
+  password: string;
+  expectedCode: string;
+  expiresAt: number;
+  sentVia: 'emailjs' | 'local-fallback';
+}
 
 export const LoginPage: React.FC = () => {
   const {
@@ -27,6 +48,7 @@ export const LoginPage: React.FC = () => {
     savedResumes,
     applications,
     aiSlots,
+    isEmailRegistered,
     signIn,
     signUp,
     signOut,
@@ -43,16 +65,89 @@ export const LoginPage: React.FC = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPass, setShowPass] = useState(false);
+
+  // Email verification step state
+  const [pendingVerify, setPendingVerify] = useState<PendingVerification | null>(null);
+  const [codeInput, setCodeInput] = useState('');
+  const [sendingCode, setSendingCode] = useState(false);
+  const [showEmailSettings, setShowEmailSettings] = useState(false);
+  const [emailJsCfg, setEmailJsCfg] = useState<EmailJsConfig>(() => loadEmailJsConfig());
+
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
   const [cvTitle, setCvTitle] = useState('');
   const backupInputRef = useRef<HTMLInputElement | null>(null);
 
-  const handleAuthSubmit = (e: React.FormEvent) => {
+  const handleSignInSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const res = mode === 'signup' ? signUp({ name, email, password }) : signIn({ email, password });
+    const res = signIn({ email, password });
+    setFeedback({ ok: res.ok, text: res.message });
+    if (res.ok) setPassword('');
+  };
+
+  const handleSendCode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanEmail = email.trim().toLowerCase();
+    if (!name.trim() || !cleanEmail.includes('@') || password.length < 4) {
+      setFeedback({ ok: false, text: 'Enter your name, a valid email, and a password (min 4 characters).' });
+      return;
+    }
+    if (isEmailRegistered(cleanEmail)) {
+      setFeedback({ ok: false, text: 'An account with this email already exists. Please sign in.' });
+      return;
+    }
+
+    setSendingCode(true);
+    setFeedback(null);
+    try {
+      const res = await sendEmailVerificationCode({
+        toEmail: cleanEmail,
+        toName: name.trim(),
+        config: emailJsCfg,
+      });
+
+      setPendingVerify({
+        name: name.trim(),
+        email: cleanEmail,
+        password,
+        expectedCode: res.code,
+        expiresAt: Date.now() + 10 * 60 * 1000,
+        sentVia: res.sentVia,
+      });
+      setCodeInput('');
+      setFeedback({
+        ok: res.ok,
+        text:
+          res.sentVia === 'emailjs'
+            ? res.message
+            : `${res.message} Demo code: ${res.code} (configure EmailJS below to email real inboxes).`,
+      });
+    } finally {
+      setSendingCode(false);
+    }
+  };
+
+  const handleVerifyAndCreate = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!pendingVerify) return;
+    if (Date.now() > pendingVerify.expiresAt) {
+      setFeedback({ ok: false, text: 'Verification code expired. Please resend a new code.' });
+      return;
+    }
+    if (codeInput.trim() !== pendingVerify.expectedCode) {
+      setFeedback({ ok: false, text: 'Incorrect 6-digit verification code. Please check and try again.' });
+      return;
+    }
+
+    const res = signUp({
+      name: pendingVerify.name,
+      email: pendingVerify.email,
+      password: pendingVerify.password,
+    });
     setFeedback({ ok: res.ok, text: res.message });
     if (res.ok) {
+      setPendingVerify(null);
       setPassword('');
+      setCodeInput('');
     }
   };
 
@@ -62,10 +157,10 @@ export const LoginPage: React.FC = () => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${(currentUser?.name || 'cv-vault-guest').replace(/\s+/g, '_')}.forge-account.json`;
+    a.download = `${(currentUser?.name || 'folioai-user').replace(/\s+/g, '_')}.folioai.json`;
     a.click();
     URL.revokeObjectURL(url);
-    setFeedback({ ok: true, text: 'Account backup downloaded (.forge-account.json).' });
+    setFeedback({ ok: true, text: 'folioAI account backup downloaded.' });
   };
 
   const handleImportBackup = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -91,147 +186,334 @@ export const LoginPage: React.FC = () => {
         className="animate-ambient-2 pointer-events-none absolute -right-12 bottom-6 h-80 w-80 rounded-full bg-sky-400/25 blur-3xl"
       />
 
-      <input
-        ref={backupInputRef}
-        type="file"
-        accept=".json"
-        onChange={handleImportBackup}
-        className="hidden"
-      />
+      <input ref={backupInputRef} type="file" accept=".json" onChange={handleImportBackup} className="hidden" />
 
       {!currentUser ? (
-        <div className="relative z-10 grid grid-cols-1 gap-6 lg:grid-cols-[1.05fr_0.95fr]">
-          {/* Left: Magnetic Transparent Glass Login / Sign Up Card */}
+        <div className="relative z-10 grid grid-cols-1 gap-6 lg:grid-cols-[1.08fr_0.92fr]">
+          {/* Left: Magnetic Transparent Glass Sign In / Verified Create Account */}
           <MagneticGlassCard tiltStrength={3} glowColor="rgba(79, 70, 229, 0.16)" className="p-6 sm:p-8">
             <div className="mb-6 flex items-center justify-between">
               <div>
                 <h2 className="text-xl font-extrabold tracking-tight text-slate-900">
-                  {mode === 'signin' ? 'Sign In to Your CV Vault' : 'Create Your Free Vault Account'}
+                  {mode === 'signin'
+                    ? 'Sign In to folioAI'
+                    : pendingVerify
+                      ? 'Verify Your Email Address'
+                      : 'Create Your folioAI Account'}
                 </h2>
                 <p className="mt-1 text-xs text-slate-600">
-                  Save multiple tailored resumes, cover letters, tracked jobs, and AI keys per profile.
+                  Sign in to unlock CV saving, job saving, and AI resume tailoring.
                 </p>
               </div>
               <div className="animate-float-slow flex h-11 w-11 items-center justify-center rounded-2xl border border-white/80 bg-indigo-500/15 text-indigo-700 backdrop-blur-xs">
-                {mode === 'signin' ? <LogIn className="h-5 w-5" /> : <UserPlus className="h-5 w-5" />}
+                {mode === 'signin' ? (
+                  <LogIn className="h-5 w-5" />
+                ) : pendingVerify ? (
+                  <MailCheck className="h-5 w-5" />
+                ) : (
+                  <UserPlus className="h-5 w-5" />
+                )}
               </div>
             </div>
 
-            <div className="mb-5 grid grid-cols-2 rounded-xl border border-white/70 bg-white/50 p-1 backdrop-blur-xs">
-              <button
-                type="button"
-                onClick={() => {
-                  setMode('signin');
-                  setFeedback(null);
-                }}
-                className={`rounded-lg py-2 text-xs font-bold transition-all duration-200 ${
-                  mode === 'signin' ? 'bg-white/95 text-indigo-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                Sign In
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setMode('signup');
-                  setFeedback(null);
-                }}
-                className={`rounded-lg py-2 text-xs font-bold transition-all duration-200 ${
-                  mode === 'signup' ? 'bg-white/95 text-indigo-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                Create Account
-              </button>
-            </div>
+            {!pendingVerify && (
+              <div className="mb-5 grid grid-cols-2 rounded-xl border border-white/70 bg-white/50 p-1 backdrop-blur-xs">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode('signin');
+                    setFeedback(null);
+                  }}
+                  className={`rounded-lg py-2 text-xs font-bold transition-all duration-200 ${
+                    mode === 'signin' ? 'bg-white/95 text-indigo-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  Sign In
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode('signup');
+                    setFeedback(null);
+                  }}
+                  className={`rounded-lg py-2 text-xs font-bold transition-all duration-200 ${
+                    mode === 'signup' ? 'bg-white/95 text-indigo-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  Create Account
+                </button>
+              </div>
+            )}
 
-            <form onSubmit={handleAuthSubmit} className="space-y-4">
-              {mode === 'signup' && (
+            {mode === 'signin' ? (
+              <form onSubmit={handleSignInSubmit} className="space-y-4">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">Email Address</label>
+                  <div className="relative">
+                    <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                    <input
+                      type="email"
+                      className="studio-input pl-9"
+                      placeholder="you@domain.com"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">Password</label>
+                  <div className="relative">
+                    <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                    <input
+                      type={showPass ? 'text' : 'password'}
+                      className="studio-input pl-9 pr-10"
+                      placeholder="Enter your password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      required
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPass((v) => !v)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 transition hover:text-slate-700"
+                    >
+                      {showPass ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
+                </div>
+
+                {feedback && (
+                  <div
+                    className={`animate-modal-enter rounded-xl border px-3.5 py-2.5 text-xs font-semibold backdrop-blur-xs ${
+                      feedback.ok
+                        ? 'border-emerald-200/80 bg-emerald-50/80 text-emerald-800'
+                        : 'border-rose-200/80 bg-rose-50/80 text-rose-800'
+                    }`}
+                  >
+                    {feedback.text}
+                  </div>
+                )}
+
+                <MagneticButton
+                  type="submit"
+                  strength={0.18}
+                  className="studio-btn btn-sheen btn-arrow-slide w-full bg-gradient-to-r from-[#004f90] to-indigo-600 py-3 text-sm font-bold text-white shadow-md shadow-indigo-600/20"
+                >
+                  <span>Sign In to folioAI</span>
+                  <ArrowRight className="arrow-icon h-4 w-4" />
+                </MagneticButton>
+              </form>
+            ) : !pendingVerify ? (
+              <form onSubmit={handleSendCode} className="space-y-4">
                 <div className="animate-modal-enter">
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">Full Name</label>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">Your Name</label>
                   <div className="relative">
                     <User className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                     <input
                       className="studio-input pl-9"
-                      placeholder="Aarav Mehta"
+                      placeholder="Enter your full name"
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       required
                     />
                   </div>
                 </div>
-              )}
 
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">Email Address</label>
-                <div className="relative">
-                  <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                  <input
-                    type="email"
-                    className="studio-input pl-9"
-                    placeholder="you@example.com"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    required
-                  />
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">Email Address</label>
+                  <div className="relative">
+                    <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                    <input
+                      type="email"
+                      className="studio-input pl-9"
+                      placeholder="you@domain.com"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      required
+                    />
+                  </div>
                 </div>
-              </div>
 
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">Password</label>
-                <div className="relative">
-                  <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                  <input
-                    type={showPass ? 'text' : 'password'}
-                    className="studio-input pl-9 pr-10"
-                    placeholder="Minimum 4 characters"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    required
-                  />
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">Password</label>
+                  <div className="relative">
+                    <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                    <input
+                      type={showPass ? 'text' : 'password'}
+                      className="studio-input pl-9 pr-10"
+                      placeholder="Minimum 4 characters"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      required
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPass((v) => !v)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 transition hover:text-slate-700"
+                    >
+                      {showPass ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
+                </div>
+
+                {feedback && (
+                  <div
+                    className={`animate-modal-enter rounded-xl border px-3.5 py-2.5 text-xs font-semibold backdrop-blur-xs ${
+                      feedback.ok
+                        ? 'border-emerald-200/80 bg-emerald-50/80 text-emerald-800'
+                        : 'border-rose-200/80 bg-rose-50/80 text-rose-800'
+                    }`}
+                  >
+                    {feedback.text}
+                  </div>
+                )}
+
+                <MagneticButton
+                  type="submit"
+                  disabled={sendingCode}
+                  strength={0.18}
+                  className="studio-btn btn-sheen btn-arrow-slide w-full bg-gradient-to-r from-[#004f90] to-indigo-600 py-3 text-sm font-bold text-white shadow-md shadow-indigo-600/20"
+                >
+                  <MailCheck className="h-4 w-4" />
+                  <span>{sendingCode ? 'Sending Verification Code...' : 'Send Email Verification Code'}</span>
+                  <ArrowRight className="arrow-icon h-4 w-4" />
+                </MagneticButton>
+
+                {/* Collapsible EmailJS Delivery Config for Site Owners */}
+                <div className="pt-1">
                   <button
                     type="button"
-                    onClick={() => setShowPass((v) => !v)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 transition hover:text-slate-700"
+                    onClick={() => setShowEmailSettings((v) => !v)}
+                    className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 hover:text-indigo-600"
                   >
-                    {showPass ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    <Settings2 className="h-3.5 w-3.5" />
+                    {showEmailSettings ? 'Hide EmailJS Delivery Config' : 'Configure EmailJS (Real Inbox Verification)'}
+                  </button>
+
+                  {showEmailSettings && (
+                    <div className="studio-panel mt-2.5 space-y-2 p-3 animate-modal-enter">
+                      <p className="text-[11px] text-slate-600">
+                        Connect a free <a href="https://www.emailjs.com/" target="_blank" rel="noreferrer" className="font-semibold text-indigo-600 underline">EmailJS</a> template with variables <code className="font-mono-tech">to_email</code>, <code className="font-mono-tech">to_name</code>, and <code className="font-mono-tech">verification_code</code> to deliver real OTP emails directly from GitHub Pages.
+                      </p>
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                        <input
+                          className="studio-input text-xs"
+                          placeholder="Service ID"
+                          value={emailJsCfg.serviceId}
+                          onChange={(e) => {
+                            const next = { ...emailJsCfg, serviceId: e.target.value };
+                            setEmailJsCfg(next);
+                            saveEmailJsConfig(next);
+                          }}
+                        />
+                        <input
+                          className="studio-input text-xs"
+                          placeholder="Template ID"
+                          value={emailJsCfg.templateId}
+                          onChange={(e) => {
+                            const next = { ...emailJsCfg, templateId: e.target.value };
+                            setEmailJsCfg(next);
+                            saveEmailJsConfig(next);
+                          }}
+                        />
+                        <input
+                          className="studio-input text-xs"
+                          placeholder="Public Key"
+                          value={emailJsCfg.publicKey}
+                          onChange={(e) => {
+                            const next = { ...emailJsCfg, publicKey: e.target.value };
+                            setEmailJsCfg(next);
+                            saveEmailJsConfig(next);
+                          }}
+                        />
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </form>
+            ) : (
+              /* Step 2: Enter 6-Digit Verification Code */
+              <form onSubmit={handleVerifyAndCreate} className="space-y-4 animate-modal-enter">
+                <div className="studio-panel p-3.5 text-xs text-slate-700">
+                  Verification code requested for <strong>{pendingVerify.email}</strong>.
+                  {pendingVerify.sentVia === 'local-fallback' && (
+                    <div className="mt-1.5 rounded-lg bg-indigo-50 px-2.5 py-1.5 font-mono-tech font-bold text-indigo-800">
+                      Local Verification Code: {pendingVerify.expectedCode}
+                    </div>
+                  )}
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">6-Digit Verification Code</label>
+                  <input
+                    className="studio-input text-center font-mono-tech text-lg font-extrabold tracking-[0.35em]"
+                    placeholder="000000"
+                    maxLength={6}
+                    value={codeInput}
+                    onChange={(e) => setCodeInput(e.target.value.replace(/\D/g, ''))}
+                    required
+                  />
+                </div>
+
+                {feedback && (
+                  <div
+                    className={`rounded-xl border px-3.5 py-2.5 text-xs font-semibold ${
+                      feedback.ok
+                        ? 'border-emerald-200/80 bg-emerald-50/80 text-emerald-800'
+                        : 'border-rose-200/80 bg-rose-50/80 text-rose-800'
+                    }`}
+                  >
+                    {feedback.text}
+                  </div>
+                )}
+
+                <MagneticButton
+                  type="submit"
+                  strength={0.18}
+                  className="studio-btn btn-sheen btn-arrow-slide w-full bg-gradient-to-r from-emerald-600 to-teal-600 py-3 text-sm font-bold text-white shadow-md"
+                >
+                  <CheckCircle2 className="h-4 w-4" />
+                  <span>Verify Code &amp; Create Account</span>
+                  <ArrowRight className="arrow-icon h-4 w-4" />
+                </MagneticButton>
+
+                <div className="flex items-center justify-between pt-1 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPendingVerify(null);
+                      setFeedback(null);
+                    }}
+                    className="inline-flex items-center gap-1 font-semibold text-slate-600 hover:text-slate-900"
+                  >
+                    <ArrowLeft className="h-3.5 w-3.5" /> Change Email
+                  </button>
+                  <button
+                    type="button"
+                    disabled={sendingCode}
+                    onClick={handleSendCode}
+                    className="inline-flex items-center gap-1 font-semibold text-indigo-600 hover:underline"
+                  >
+                    <RefreshCw className={`h-3.5 w-3.5 ${sendingCode ? 'animate-spin' : ''}`} /> Resend Code
                   </button>
                 </div>
-              </div>
-
-              {feedback && (
-                <div
-                  className={`animate-modal-enter rounded-xl border px-3.5 py-2.5 text-xs font-semibold backdrop-blur-xs ${
-                    feedback.ok
-                      ? 'border-emerald-200/80 bg-emerald-50/80 text-emerald-800'
-                      : 'border-rose-200/80 bg-rose-50/80 text-rose-800'
-                  }`}
-                >
-                  {feedback.text}
-                </div>
-              )}
-
-              <MagneticButton
-                type="submit"
-                strength={0.18}
-                className="studio-btn btn-sheen btn-arrow-slide w-full bg-gradient-to-r from-[#004f90] to-indigo-600 py-3 text-sm font-bold text-white shadow-md shadow-indigo-600/20"
-              >
-                <span>{mode === 'signin' ? 'Sign In & Open Vault' : 'Create Account & Save Vault'}</span>
-                <ArrowRight className="arrow-icon h-4 w-4" />
-              </MagneticButton>
-            </form>
+              </form>
+            )}
 
             <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-white/60 pt-4">
               <MagneticButton
                 type="button"
-                strength={0.25}
+                strength={0.22}
                 onClick={() => setActiveLayer('builder')}
                 className="studio-btn border border-white/80 bg-white/65 px-3.5 py-1.5 text-xs text-slate-700 hover:bg-white/90"
               >
-                Continue as Guest
+                Preview Studio as Guest
               </MagneticButton>
               <MagneticButton
                 type="button"
-                strength={0.25}
+                strength={0.22}
                 onClick={() => backupInputRef.current?.click()}
                 className="studio-btn border border-white/80 bg-white/55 px-3.5 py-1.5 text-xs text-slate-700 hover:bg-white/90"
               >
@@ -240,57 +522,42 @@ export const LoginPage: React.FC = () => {
             </div>
           </MagneticGlassCard>
 
-          {/* Right: Translucent Glass Vault Benefits + Quick Snapshot */}
+          {/* Right: What Logging In Unlocks */}
           <div className="space-y-4">
             <MagneticGlassCard tiltStrength={2.5} glowColor="rgba(16, 185, 129, 0.14)" className="p-6 space-y-4">
               <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
                 <ShieldCheck className="h-5 w-5 text-emerald-600" />
-                Zero-Server Privacy &amp; Portable Sync
+                Why Sign In to folioAI?
               </div>
-              <p className="text-xs leading-relaxed text-slate-600">
-                Your resumes, saved jobs, and AI keys stay inside your browser per account—never exposed on public GitHub servers. Export a single `.forge-account.json` backup anytime to move between devices.
-              </p>
-
-              <div className="grid grid-cols-3 gap-2.5 pt-2">
-                <div className="studio-panel p-3 text-center">
-                  <div className="font-mono-tech text-lg font-extrabold text-indigo-700">{savedResumes.length}</div>
-                  <div className="text-[11px] font-medium text-slate-600">Saved CVs</div>
-                </div>
-                <div className="studio-panel p-3 text-center">
-                  <div className="font-mono-tech text-lg font-extrabold text-emerald-700">{applications.length}</div>
-                  <div className="text-[11px] font-medium text-slate-600">Tracked Jobs</div>
-                </div>
-                <div className="studio-panel p-3 text-center">
-                  <div className="font-mono-tech text-lg font-extrabold text-amber-700">{armedAiCount}</div>
-                  <div className="text-[11px] font-medium text-slate-600">AI Keys</div>
-                </div>
-              </div>
+              <ul className="space-y-2.5 text-xs text-slate-700">
+                <li className="flex items-start gap-2">
+                  <FileSpreadsheet className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600" />
+                  <span>
+                    <strong>Save Multiple Resumes:</strong> Store, name, and switch between tailored CV versions inside your personal vault.
+                  </span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <BookmarkCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                  <span>
+                    <strong>Save &amp; Track Jobs:</strong> Bookmark live jobs from the discovery hub and track your application progress.
+                  </span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <Wand2 className="mt-0.5 h-4 w-4 shrink-0 text-sky-600" />
+                  <span>
+                    <strong>Tailor CVs to Job Descriptions:</strong> Unlock JD matching, keyword gap suggestions, AI bullet rewrites, and auto-drafted cover letters.
+                  </span>
+                </li>
+              </ul>
             </MagneticGlassCard>
 
-            <MagneticGlassCard tiltStrength={2.5} glowColor="rgba(14, 165, 233, 0.14)" className="p-6 space-y-3">
+            <MagneticGlassCard tiltStrength={2.5} glowColor="rgba(14, 165, 233, 0.14)" className="p-6 space-y-2">
               <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700">
-                Quick Save Current Resume Locally
+                Zero-Server Privacy
               </h3>
-              <div className="flex gap-2">
-                <input
-                  className="studio-input text-xs"
-                  placeholder="Version name (e.g. Tech Master CV)..."
-                  value={cvTitle}
-                  onChange={(e) => setCvTitle(e.target.value)}
-                />
-                <MagneticButton
-                  type="button"
-                  strength={0.22}
-                  onClick={() => {
-                    saveCurrentResumeAs(cvTitle);
-                    setCvTitle('');
-                    setFeedback({ ok: true, text: 'Saved current resume snapshot!' });
-                  }}
-                  className="studio-btn shrink-0 bg-slate-900 px-3.5 py-2 text-xs text-white hover:bg-slate-800"
-                >
-                  <Plus className="h-3.5 w-3.5" /> Save
-                </MagneticButton>
-              </div>
+              <p className="text-xs leading-relaxed text-slate-600">
+                Your account data, saved CVs, saved jobs, and free-tier AI keys remain strictly inside your browser per verified account. Export a backup file anytime to carry your workspace to another computer.
+              </p>
             </MagneticGlassCard>
           </div>
         </div>
@@ -308,7 +575,12 @@ export const LoginPage: React.FC = () => {
                     .join('')}
                 </div>
                 <div>
-                  <h2 className="text-lg font-extrabold text-slate-900">{currentUser.name}</h2>
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-lg font-extrabold text-slate-900">{currentUser.name}</h2>
+                    <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                      Verified
+                    </span>
+                  </div>
                   <p className="text-xs text-slate-600">
                     {currentUser.email} • Member since {currentUser.createdAt}
                   </p>
@@ -357,16 +629,18 @@ export const LoginPage: React.FC = () => {
             <div className="flex flex-1 items-center gap-2 min-w-[240px]">
               <input
                 className="studio-input text-xs"
-                placeholder="Save current Studio CV as (e.g. Cloud Engineer - AWS, Gov Analyst CV)..."
+                placeholder="Save current Studio CV under a version title..."
                 value={cvTitle}
                 onChange={(e) => setCvTitle(e.target.value)}
               />
               <MagneticButton
                 type="button"
                 onClick={() => {
-                  saveCurrentResumeAs(cvTitle);
-                  setCvTitle('');
-                  setFeedback({ ok: true, text: 'Resume saved to your account vault.' });
+                  const ok = saveCurrentResumeAs(cvTitle);
+                  if (ok) {
+                    setCvTitle('');
+                    setFeedback({ ok: true, text: 'Resume saved to your folioAI vault.' });
+                  }
                 }}
                 className="studio-btn btn-sheen shrink-0 bg-indigo-600 px-4 py-2 text-xs text-white hover:bg-indigo-700"
               >
@@ -398,7 +672,7 @@ export const LoginPage: React.FC = () => {
             </h3>
             {savedResumes.length === 0 ? (
               <p className="py-8 text-center text-xs text-slate-500">
-                No saved resume snapshots yet. Click <strong>&ldquo;Save Current CV&rdquo;</strong> above to store versions for different jobs.
+                No saved resume versions yet. Click <strong>&ldquo;Save Current CV&rdquo;</strong> above to store versions for different opportunities.
               </p>
             ) : (
               <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
@@ -416,7 +690,7 @@ export const LoginPage: React.FC = () => {
                         <span className="text-[10px] text-slate-400">{item.updatedAt}</span>
                       </div>
                       <div className="mt-2 text-sm font-bold text-slate-900">{item.title}</div>
-                      <div className="text-xs text-slate-500">{item.targetRole || 'General Resume'}</div>
+                      <div className="text-xs text-slate-500">{item.targetRole || 'Saved CV Version'}</div>
                     </div>
 
                     <div className="mt-4 flex items-center justify-between gap-2 border-t border-slate-200/70 pt-2">

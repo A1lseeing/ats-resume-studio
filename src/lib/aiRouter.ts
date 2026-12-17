@@ -285,7 +285,7 @@ async function callSingleProvider(
     }
     if (slot.provider === 'openrouter') {
       headers['HTTP-Referer'] = typeof window !== 'undefined' ? window.location.origin : 'https://github.com';
-      headers['X-Title'] = 'FORGE.CV Universal Resume Studio';
+      headers['X-Title'] = 'folioAI Resume Studio';
     }
 
     const doFetch = async (useJsonFormat: boolean) => {

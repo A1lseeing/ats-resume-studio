@@ -18,6 +18,7 @@ import {
   Plus,
   Printer,
   Redo2,
+  Save,
   Sparkles,
   Trash2,
   Undo2,
@@ -40,6 +41,9 @@ const ACCENT_SWATCHES = ['#4f46e5', '#1d4ed8', '#0f172a', '#0f4c81', '#059669', 
 
 export const BuilderLayer: React.FC = () => {
   const {
+    currentUser,
+    saveCurrentResumeAs,
+    setActiveLayer,
     resume,
     updateResume,
     setFullResume,
@@ -125,6 +129,11 @@ export const BuilderLayer: React.FC = () => {
   };
 
   const handleImproveBullet = async (expIdx: number, bulletIdx: number, bulletText: string) => {
+    if (!currentUser) {
+      showToast('Sign in to folioAI to use AI bullet tailoring.');
+      setActiveLayer('auth');
+      return;
+    }
     const key = `${expIdx}-${bulletIdx}`;
     setImprovingBulletKey(key);
     try {
@@ -246,6 +255,20 @@ export const BuilderLayer: React.FC = () => {
             className="studio-btn border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs text-amber-800 hover:bg-amber-100"
           >
             <Minimize2 className="h-3.5 w-3.5" /> Auto-Fit 1 Page
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              if (!currentUser) {
+                setActiveLayer('auth');
+                return;
+              }
+              saveCurrentResumeAs('');
+              showToast('CV saved to your folioAI account vault!');
+            }}
+            className="studio-btn border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs text-emerald-800 hover:bg-emerald-100"
+          >
+            <Save className="h-3.5 w-3.5" /> {currentUser ? 'Save CV' : 'Sign In to Save'}
           </button>
           <button
             type="button"
@@ -763,7 +786,7 @@ export const BuilderLayer: React.FC = () => {
                       />
                       <input
                         className="studio-input text-xs"
-                        placeholder="Optional Pay Grade (GS-13 / Level 11)"
+                        placeholder="Optional Grade / Pay Scale"
                         value={exp.gradeOrPayScale ?? ''}
                         onChange={(e) =>
                           updateResume((d) => {
@@ -845,12 +868,12 @@ export const BuilderLayer: React.FC = () => {
                         updateResume((d) => {
                           d.projects.push({
                             id: `prj-${Date.now()}`,
-                            name: 'New Project',
-                            roleOrClient: 'Lead Builder',
+                            name: 'Project Title',
+                            roleOrClient: 'Your Role',
                             url: '',
-                            date: '2026',
-                            techStack: ['React', 'TypeScript'],
-                            bullets: ['Built end-to-end solution with measurable performance gains.'],
+                            date: 'Year',
+                            techStack: ['Tool A', 'Tool B'],
+                            bullets: ['Describe the problem solved and measurable outcome.'],
                           });
                         })
                       }
@@ -967,7 +990,7 @@ export const BuilderLayer: React.FC = () => {
                       </div>
                       <input
                         className="studio-input text-xs"
-                        placeholder="Comma-separated skills (TypeScript, React, SQL...)"
+                        placeholder="Comma-separated skills (Skill A, Skill B, Skill C...)"
                         value={grp.items.join(', ')}
                         onChange={(e) =>
                           updateResume((d) => {
@@ -1094,7 +1117,7 @@ export const BuilderLayer: React.FC = () => {
                       type="button"
                       onClick={() =>
                         updateResume((d) => {
-                          d.languages.push({ id: `lang-${Date.now()}`, name: 'Spanish', proficiency: 'Conversational' });
+                          d.languages.push({ id: `lang-${Date.now()}`, name: 'Language Name', proficiency: 'Conversational' });
                         })
                       }
                       className="studio-btn border border-slate-200 bg-white px-2.5 py-1 text-xs text-slate-700"
@@ -1450,6 +1473,10 @@ export const BuilderLayer: React.FC = () => {
                     type="button"
                     disabled={draftingCover}
                     onClick={async () => {
+                      if (!currentUser) {
+                        setActiveLayer('auth');
+                        return;
+                      }
                       setDraftingCover(true);
                       try {
                         const res = await draftCoverLetterWithAI({

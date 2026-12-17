@@ -44,10 +44,10 @@ export const App: React.FC = () => {
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-sm font-extrabold tracking-tight text-slate-900 sm:text-base">
-                  FORGE.CV
+                  folioAI
                 </span>
                 <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-indigo-700">
-                  STUDIO
+                  CV STUDIO
                 </span>
               </div>
               <p className="hidden text-[11px] text-slate-500 sm:block">

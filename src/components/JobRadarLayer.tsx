@@ -7,6 +7,7 @@ import {
   ExternalLink,
   Filter,
   Layers,
+  Lock,
   MapPin,
   RefreshCw,
   Search,
@@ -51,6 +52,7 @@ const DOMAINS: JobDomain[] = [
 
 export const JobRadarLayer: React.FC = () => {
   const {
+    currentUser,
     resume,
     jobQuery,
     setJobQuery,
@@ -156,7 +158,21 @@ export const JobRadarLayer: React.FC = () => {
     return computeAtsAnalysis(resume, `${selectedJob.title}\n${selectedJob.tags.join(' ')}\n${selectedJob.descriptionText}`);
   }, [selectedJob, resume]);
 
+  const handleSaveJob = (job: JobListing) => {
+    if (!currentUser) {
+      setSelectedJob(null);
+      setActiveLayer('auth');
+      return;
+    }
+    trackJob(job, 'Saved');
+  };
+
   const sendToTailor = (job: JobListing) => {
+    if (!currentUser) {
+      setSelectedJob(null);
+      setActiveLayer('auth');
+      return;
+    }
     setJobDescription(`${job.title} — ${job.company} (${job.location})\nCategory: ${job.category} | Domain: ${job.domain}\n\n${job.descriptionText}`);
     trackJob(job, 'Tailored');
     setSelectedJob(null);
@@ -217,7 +233,7 @@ export const JobRadarLayer: React.FC = () => {
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
               className="studio-input pl-9"
-              placeholder="Filter or search role, skill, or company (e.g. React, Analyst, Contract, Python)..."
+              placeholder="Filter or search by role, skill, keyword, or organization..."
               value={jobQuery}
               onChange={(e) => setJobQuery(e.target.value)}
             />
@@ -226,7 +242,7 @@ export const JobRadarLayer: React.FC = () => {
             <MapPin className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
               className="studio-input pl-9"
-              placeholder="Location filter (e.g. Remote, Europe, US, India)..."
+              placeholder="Filter by city, country, or remote..."
               value={locationText}
               onChange={(e) => setLocationText(e.target.value)}
             />
@@ -586,7 +602,7 @@ export const JobRadarLayer: React.FC = () => {
                       <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
                         <button
                           type="button"
-                          onClick={() => trackJob(job, 'Saved')}
+                          onClick={() => handleSaveJob(job)}
                           className={`studio-btn border px-2.5 py-1.5 text-xs ${
                             saved
                               ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
@@ -594,7 +610,7 @@ export const JobRadarLayer: React.FC = () => {
                           }`}
                         >
                           {saved ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Bookmark className="h-3.5 w-3.5" />}
-                          {saved ? 'Saved' : 'Save'}
+                          {saved ? 'Saved' : currentUser ? 'Save' : 'Sign In to Save'}
                         </button>
                         <button
                           type="button"
@@ -626,7 +642,24 @@ export const JobRadarLayer: React.FC = () => {
               <Briefcase className="h-4 w-4 text-indigo-600" /> Saved Job Pipeline ({applications.length})
             </h3>
           </div>
-          {applications.length === 0 ? (
+          {!currentUser ? (
+            <div className="py-10 text-center space-y-3">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-700">
+                <Lock className="h-5 w-5" />
+              </div>
+              <div className="text-sm font-bold text-slate-900">Sign In to Save &amp; Track Jobs</div>
+              <p className="mx-auto max-w-md text-xs text-slate-500">
+                Your saved jobs and application statuses are stored securely inside your folioAI account.
+              </p>
+              <button
+                type="button"
+                onClick={() => setActiveLayer('auth')}
+                className="studio-btn btn-sheen bg-indigo-600 px-5 py-2 text-xs text-white"
+              >
+                Sign In / Create Account
+              </button>
+            </div>
+          ) : applications.length === 0 ? (
             <p className="py-8 text-center text-xs text-slate-500">
               Save or tailor any job from the Live Jobs tab to organize your applications here.
             </p>
@@ -767,17 +800,17 @@ export const JobRadarLayer: React.FC = () => {
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => trackJob(selectedJob, 'Saved')}
+                  onClick={() => handleSaveJob(selectedJob)}
                   className="studio-btn border border-slate-300 bg-white px-3.5 py-2 text-xs text-slate-700 hover:bg-slate-50"
                 >
-                  <Bookmark className="h-3.5 w-3.5" /> Save to Pipeline
+                  <Bookmark className="h-3.5 w-3.5" /> {currentUser ? 'Save to Pipeline' : 'Sign In to Save'}
                 </button>
                 <button
                   type="button"
                   onClick={() => sendToTailor(selectedJob)}
                   className="studio-btn bg-indigo-600 px-4 py-2 text-xs text-white shadow-sm hover:bg-indigo-700"
                 >
-                  <Wand2 className="h-3.5 w-3.5" /> Tailor My Resume Now
+                  <Wand2 className="h-3.5 w-3.5" /> {currentUser ? 'Tailor My Resume Now' : 'Sign In to Tailor'}
                 </button>
               </div>
             </div>

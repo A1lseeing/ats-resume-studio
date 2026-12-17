@@ -5,6 +5,7 @@ import {
   Check,
   CheckCircle2,
   ClipboardPaste,
+  Lock,
   Plus,
   Sparkles,
   Wand2,
@@ -13,38 +14,11 @@ import {
 import { generateTailoringProposals } from '../lib/aiTailor';
 import { computeAtsAnalysis } from '../lib/atsEngine';
 import { useAppStore } from '../store/useAppStore';
-
-const SAMPLE_JDS = [
-  {
-    label: 'Senior Full-Stack (Tech)',
-    text: `Senior Full-Stack Engineer (React, TypeScript, Cloud)
-We need a Senior Full-Stack Engineer to design scalable React, Next.js, TypeScript, and Python/Node.js services on AWS and Kubernetes.
-Requirements:
-- 5+ years experience with TypeScript, PostgreSQL, Redis, Docker, and CI/CD (GitHub Actions).
-- Experience with OpenTelemetry observability, Terraform, and microservices.
-- Plus: AWS Certified Solutions Architect, public GitHub/portfolio projects.`,
-  },
-  {
-    label: 'Government Program Analyst',
-    text: `Senior Program Operations & Policy Analyst (GS-13 / Public Sector)
-Federal/Public Directorate seeks an experienced Operations & Procurement Analyst.
-Requirements:
-- Experience in RFP tender audits, statutory compliance, budgeting, and multi-agency stakeholder management.
-- Public Trust or Security Clearance eligibility required.
-- Include pay grade/scale, hours per week, certifications, and signed declaration.`,
-  },
-  {
-    label: 'Freelance Fractional Engineer',
-    text: `Fractional Principal Product Engineer (Contract / 1099 / Remote)
-Looking for an independent consultant / contractor (25-30 hrs/week) to rescue our React + FastAPI SaaS platform.
-Requirements:
-- Proven portfolio of shipped B2B SaaS MVPs, Stripe/API integrations, and AWS cost optimization.
-- Clear availability, hourly/retainer readiness, and live case studies.`,
-  },
-];
+import { MagneticButton, MagneticGlassCard } from './Magnetic';
 
 export const TailorLayer: React.FC = () => {
   const {
+    currentUser,
     resume,
     updateResume,
     jobDescription,
@@ -69,6 +43,40 @@ export const TailorLayer: React.FC = () => {
   } | null>(null);
 
   const analysis = useMemo(() => computeAtsAnalysis(resume, jobDescription), [resume, jobDescription]);
+
+  // Require login before users can tailor their CV
+  if (!currentUser) {
+    return (
+      <div className="mx-auto max-w-2xl py-8 animate-layer-enter">
+        <MagneticGlassCard tiltStrength={3} glowColor="rgba(79, 70, 229, 0.16)" className="p-8 text-center">
+          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-white/80 bg-indigo-500/15 text-indigo-700">
+            <Lock className="h-6 w-6" />
+          </div>
+          <h2 className="text-xl font-extrabold text-slate-900">Sign In Required to Tailor Your CV</h2>
+          <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-slate-600">
+            Create a verified folioAI account or sign in to paste job descriptions, run ATS keyword gap analysis, and apply tailored resume suggestions to your saved CVs.
+          </p>
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
+            <MagneticButton
+              type="button"
+              onClick={() => setActiveLayer('auth')}
+              className="studio-btn btn-sheen btn-arrow-slide bg-gradient-to-r from-[#004f90] to-indigo-600 px-6 py-2.5 text-xs font-bold text-white shadow-md"
+            >
+              <span>Sign In / Create Account</span>
+              <ArrowRight className="arrow-icon h-4 w-4" />
+            </MagneticButton>
+            <MagneticButton
+              type="button"
+              onClick={() => setActiveLayer('builder')}
+              className="studio-btn border border-white/85 bg-white/70 px-4 py-2.5 text-xs text-slate-700"
+            >
+              Back to Studio Preview
+            </MagneticButton>
+          </div>
+        </MagneticGlassCard>
+      </div>
+    );
+  }
 
   const handleRunTailoring = async () => {
     if (!jobDescription.trim()) return;
@@ -128,24 +136,21 @@ export const TailorLayer: React.FC = () => {
       <div className="studio-card flex flex-wrap items-center justify-between gap-3 p-5">
         <div>
           <h2 className="text-lg font-bold tracking-tight text-slate-900">
-            Job Description Matcher, Gap Suggestions &amp; AI Tailoring
+            folioAI — Job Description Matcher &amp; Tailoring
           </h2>
-          <p className="text-xs text-slate-500">
-            Paste any Job Description. Deterministic ATS scoring runs locally at zero cost; AI diff proposals route through your Multi-AI Failover Pool.
+          <p className="text-xs text-slate-600">
+            Paste any job description below to score ATS alignment, inspect missing keywords, and generate grounded resume edits.
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          {SAMPLE_JDS.map((s) => (
-            <button
-              key={s.label}
-              type="button"
-              onClick={() => setJobDescription(s.text)}
-              className="studio-btn border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-100"
-            >
-              {s.label}
-            </button>
-          ))}
-        </div>
+        {jobDescription.trim() && (
+          <button
+            type="button"
+            onClick={() => setJobDescription('')}
+            className="studio-btn border border-white/80 bg-white/70 px-3 py-1.5 text-xs text-slate-700"
+          >
+            Clear JD
+          </button>
+        )}
       </div>
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
@@ -154,7 +159,7 @@ export const TailorLayer: React.FC = () => {
           <div className="studio-card p-5">
             <div className="mb-2.5 flex items-center justify-between">
               <label className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-700">
-                <ClipboardPaste className="h-4 w-4 text-indigo-600" /> Target Job Description
+                <ClipboardPaste className="h-4 w-4 text-indigo-600" /> Paste Target Job Description
               </label>
               <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-bold text-indigo-700">
                 Detected Track: {analysis.detectedTrack}
@@ -163,13 +168,13 @@ export const TailorLayer: React.FC = () => {
             <textarea
               rows={9}
               className="studio-input font-mono-tech text-xs leading-relaxed"
-              placeholder="Paste any job description here..."
+              placeholder="Paste the full job description from a listing or from the Jobs tab..."
               value={jobDescription}
               onChange={(e) => setJobDescription(e.target.value)}
             />
 
             <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2">
-              <button
+              <MagneticButton
                 type="button"
                 disabled={loading || !jobDescription.trim()}
                 onClick={handleRunTailoring}
@@ -177,12 +182,12 @@ export const TailorLayer: React.FC = () => {
               >
                 <Wand2 className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
                 {loading ? 'Analyzing & Tailoring...' : 'Generate Tailored Suggestions'}
-              </button>
+              </MagneticButton>
 
               <button
                 type="button"
                 onClick={() => setActiveLayer('builder')}
-                className="studio-btn btn-arrow-slide border border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-700 hover:bg-slate-50"
+                className="studio-btn btn-arrow-slide border border-white/85 bg-white/70 px-3.5 py-2 text-xs text-slate-700 hover:bg-white"
               >
                 Preview Updated Resume <ArrowRight className="arrow-icon h-3.5 w-3.5" />
               </button>
@@ -191,11 +196,11 @@ export const TailorLayer: React.FC = () => {
 
           {/* Animated ATS Score Ring & 5-Axis Bars */}
           <div className="studio-card p-5">
-            <div className="mb-4 flex items-center justify-between gap-4 border-b border-slate-100 pb-4">
+            <div className="mb-4 flex items-center justify-between gap-4 border-b border-slate-200/70 pb-4">
               <div>
                 <h3 className="text-sm font-bold text-slate-900">Real-Time ATS Compatibility Score</h3>
                 <p className="text-xs text-slate-500">
-                  Evaluated deterministically in-browser across 5 weighted recruiter signals.
+                  Evaluated deterministically in-browser across 5 weighted signals.
                 </p>
               </div>
               <div className="relative flex h-20 w-20 shrink-0 items-center justify-center">
@@ -235,7 +240,7 @@ export const TailorLayer: React.FC = () => {
                     <span>{label}</span>
                     <span className="font-mono-tech font-bold">{score}%</span>
                   </div>
-                  <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200/70">
                     <div
                       className="h-full rounded-full bg-indigo-600 transition-all duration-500"
                       style={{ width: `${score}%` }}
@@ -245,8 +250,7 @@ export const TailorLayer: React.FC = () => {
               ))}
             </div>
 
-            {/* Matched vs Missing Keywords */}
-            <div className="mt-5 space-y-3 border-t border-slate-100 pt-4">
+            <div className="mt-5 space-y-3 border-t border-slate-200/70 pt-4">
               <div>
                 <div className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-700">
                   Matched Keywords ({analysis.matchedKeywords.length})
@@ -274,7 +278,6 @@ export const TailorLayer: React.FC = () => {
                       type="button"
                       onClick={() => addMissingKeywordToSkills(kw)}
                       className="studio-btn rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900 hover:bg-amber-100"
-                      title="Click to add to Skills"
                     >
                       <Plus className="h-2.5 w-2.5" />
                       {kw}
@@ -289,12 +292,12 @@ export const TailorLayer: React.FC = () => {
         {/* Right: Recommended Options + Diff Proposals */}
         <div className="space-y-4">
           <div className="studio-card p-5">
-            <h3 className="mb-3 border-b border-slate-100 pb-2 text-sm font-bold text-slate-900">
+            <h3 className="mb-3 border-b border-slate-200/70 pb-2 text-sm font-bold text-slate-900">
               Recommended Resume Options for This JD
             </h3>
             {analysis.recommendedOptions.length === 0 ? (
               <p className="text-xs text-slate-500">
-                Your enabled sections and template already align with the structure signals in this JD.
+                Paste a job description to see recommended sections and layout options.
               </p>
             ) : (
               <div className="space-y-2.5">
@@ -323,7 +326,7 @@ export const TailorLayer: React.FC = () => {
             )}
 
             {analysis.writingAlerts.length > 0 && (
-              <div className="mt-4 border-t border-slate-100 pt-3">
+              <div className="mt-4 border-t border-slate-200/70 pt-3">
                 <h4 className="mb-2 text-[11px] font-bold uppercase tracking-wider text-amber-700">
                   Writing Quality Diagnostics ({analysis.writingAlerts.length})
                 </h4>
@@ -339,7 +342,7 @@ export const TailorLayer: React.FC = () => {
           </div>
 
           <div className="studio-card p-5">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/70 pb-2.5">
               <div>
                 <h3 className="flex items-center gap-1.5 text-sm font-bold text-slate-900">
                   <Sparkles className="h-4 w-4 text-indigo-600" /> AI Diff Tailoring Proposals
@@ -364,7 +367,7 @@ export const TailorLayer: React.FC = () => {
 
             {suggestions.length === 0 ? (
               <div className="studio-panel p-6 text-center text-xs text-slate-500">
-                Click <strong>&ldquo;Generate Tailored Suggestions&rdquo;</strong> to get targeted resume edits. Works even with zero API keys using our offline deterministic engine.
+                Paste a job description and click <strong>&ldquo;Generate Tailored Suggestions&rdquo;</strong> to review targeted edits.
               </div>
             ) : (
               <div className="space-y-3">
@@ -375,8 +378,8 @@ export const TailorLayer: React.FC = () => {
                       sug.status === 'accepted'
                         ? 'border-emerald-200 bg-emerald-50/50'
                         : sug.status === 'rejected'
-                          ? 'border-slate-200 bg-slate-50 opacity-60'
-                          : 'border-slate-200 bg-white'
+                          ? 'border-slate-200 bg-slate-50/60 opacity-60'
+                          : 'border-white/80 bg-white/75'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
