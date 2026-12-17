@@ -19,6 +19,7 @@ import {
   UserPlus,
 } from 'lucide-react';
 import { useAppStore } from '../store/useAppStore';
+import { MagneticButton, MagneticGlassCard } from './Magnetic';
 
 export const LoginPage: React.FC = () => {
   const {
@@ -61,7 +62,7 @@ export const LoginPage: React.FC = () => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${(currentUser?.name || 'forge-cv-guest').replace(/\s+/g, '_')}.forge-account.json`;
+    a.download = `${(currentUser?.name || 'cv-vault-guest').replace(/\s+/g, '_')}.forge-account.json`;
     a.click();
     URL.revokeObjectURL(url);
     setFeedback({ ok: true, text: 'Account backup downloaded (.forge-account.json).' });
@@ -79,7 +80,17 @@ export const LoginPage: React.FC = () => {
   const armedAiCount = aiSlots.filter((s) => s.enabled && (s.provider === 'ollama' || s.apiKey.trim().length > 0)).length;
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 py-2 animate-layer-enter">
+    <div className="relative mx-auto max-w-5xl space-y-6 py-4 animate-layer-enter">
+      {/* Translucent floating ambient orbs behind glass auth cards */}
+      <div
+        aria-hidden="true"
+        className="animate-ambient-1 pointer-events-none absolute -left-16 top-4 h-72 w-72 rounded-full bg-indigo-400/25 blur-3xl"
+      />
+      <div
+        aria-hidden="true"
+        className="animate-ambient-2 pointer-events-none absolute -right-12 bottom-6 h-80 w-80 rounded-full bg-sky-400/25 blur-3xl"
+      />
+
       <input
         ref={backupInputRef}
         type="file"
@@ -89,32 +100,32 @@ export const LoginPage: React.FC = () => {
       />
 
       {!currentUser ? (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_0.95fr]">
-          {/* Left: Login / Sign Up Form */}
-          <div className="studio-card p-6 sm:p-8">
+        <div className="relative z-10 grid grid-cols-1 gap-6 lg:grid-cols-[1.05fr_0.95fr]">
+          {/* Left: Magnetic Transparent Glass Login / Sign Up Card */}
+          <MagneticGlassCard tiltStrength={3} glowColor="rgba(79, 70, 229, 0.16)" className="p-6 sm:p-8">
             <div className="mb-6 flex items-center justify-between">
               <div>
                 <h2 className="text-xl font-extrabold tracking-tight text-slate-900">
                   {mode === 'signin' ? 'Sign In to Your CV Vault' : 'Create Your Free Vault Account'}
                 </h2>
-                <p className="mt-1 text-xs text-slate-500">
+                <p className="mt-1 text-xs text-slate-600">
                   Save multiple tailored resumes, cover letters, tracked jobs, and AI keys per profile.
                 </p>
               </div>
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+              <div className="animate-float-slow flex h-11 w-11 items-center justify-center rounded-2xl border border-white/80 bg-indigo-500/15 text-indigo-700 backdrop-blur-xs">
                 {mode === 'signin' ? <LogIn className="h-5 w-5" /> : <UserPlus className="h-5 w-5" />}
               </div>
             </div>
 
-            <div className="mb-5 grid grid-cols-2 rounded-xl bg-slate-100 p-1">
+            <div className="mb-5 grid grid-cols-2 rounded-xl border border-white/70 bg-white/50 p-1 backdrop-blur-xs">
               <button
                 type="button"
                 onClick={() => {
                   setMode('signin');
                   setFeedback(null);
                 }}
-                className={`rounded-lg py-2 text-xs font-bold transition ${
-                  mode === 'signin' ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                className={`rounded-lg py-2 text-xs font-bold transition-all duration-200 ${
+                  mode === 'signin' ? 'bg-white/95 text-indigo-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
                 Sign In
@@ -125,8 +136,8 @@ export const LoginPage: React.FC = () => {
                   setMode('signup');
                   setFeedback(null);
                 }}
-                className={`rounded-lg py-2 text-xs font-bold transition ${
-                  mode === 'signup' ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                className={`rounded-lg py-2 text-xs font-bold transition-all duration-200 ${
+                  mode === 'signup' ? 'bg-white/95 text-indigo-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
                 Create Account
@@ -135,8 +146,8 @@ export const LoginPage: React.FC = () => {
 
             <form onSubmit={handleAuthSubmit} className="space-y-4">
               {mode === 'signup' && (
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-600">Full Name</label>
+                <div className="animate-modal-enter">
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">Full Name</label>
                   <div className="relative">
                     <User className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                     <input
@@ -151,7 +162,7 @@ export const LoginPage: React.FC = () => {
               )}
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-600">Email Address</label>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">Email Address</label>
                 <div className="relative">
                   <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                   <input
@@ -166,7 +177,7 @@ export const LoginPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-600">Password</label>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">Password</label>
                 <div className="relative">
                   <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                   <input
@@ -180,7 +191,7 @@ export const LoginPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setShowPass((v) => !v)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 transition hover:text-slate-700"
                   >
                     {showPass ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
@@ -189,72 +200,74 @@ export const LoginPage: React.FC = () => {
 
               {feedback && (
                 <div
-                  className={`rounded-xl border px-3.5 py-2.5 text-xs font-semibold ${
+                  className={`animate-modal-enter rounded-xl border px-3.5 py-2.5 text-xs font-semibold backdrop-blur-xs ${
                     feedback.ok
-                      ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-                      : 'border-rose-200 bg-rose-50 text-rose-800'
+                      ? 'border-emerald-200/80 bg-emerald-50/80 text-emerald-800'
+                      : 'border-rose-200/80 bg-rose-50/80 text-rose-800'
                   }`}
                 >
                   {feedback.text}
                 </div>
               )}
 
-              <button
+              <MagneticButton
                 type="submit"
-                className="studio-btn btn-sheen btn-arrow-slide w-full bg-gradient-to-r from-indigo-600 to-blue-600 py-2.5 text-sm font-bold text-white shadow-sm"
+                strength={0.18}
+                className="studio-btn btn-sheen btn-arrow-slide w-full bg-gradient-to-r from-[#004f90] to-indigo-600 py-3 text-sm font-bold text-white shadow-md shadow-indigo-600/20"
               >
-                <span>{mode === 'signin' ? 'Sign In & Load Workspace' : 'Create Account & Save Workspace'}</span>
+                <span>{mode === 'signin' ? 'Sign In & Open Vault' : 'Create Account & Save Vault'}</span>
                 <ArrowRight className="arrow-icon h-4 w-4" />
-              </button>
+              </MagneticButton>
             </form>
 
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4">
-              <button
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-white/60 pt-4">
+              <MagneticButton
                 type="button"
+                strength={0.25}
                 onClick={() => setActiveLayer('builder')}
-                className="studio-btn border border-slate-200 bg-white px-3.5 py-1.5 text-xs text-slate-700 hover:bg-slate-50"
+                className="studio-btn border border-white/80 bg-white/65 px-3.5 py-1.5 text-xs text-slate-700 hover:bg-white/90"
               >
                 Continue as Guest
-              </button>
-              <button
+              </MagneticButton>
+              <MagneticButton
                 type="button"
+                strength={0.25}
                 onClick={() => backupInputRef.current?.click()}
-                className="studio-btn border border-slate-200 bg-slate-50 px-3.5 py-1.5 text-xs text-slate-700 hover:bg-slate-100"
+                className="studio-btn border border-white/80 bg-white/55 px-3.5 py-1.5 text-xs text-slate-700 hover:bg-white/90"
               >
-                <Upload className="h-3.5 w-3.5" /> Restore Backup File
-              </button>
+                <Upload className="h-3.5 w-3.5" /> Restore Backup
+              </MagneticButton>
             </div>
-          </div>
+          </MagneticGlassCard>
 
-          {/* Right: Vault Benefits & Guest Snapshot */}
+          {/* Right: Translucent Glass Vault Benefits + Quick Snapshot */}
           <div className="space-y-4">
-            <div className="studio-card p-6 space-y-4">
+            <MagneticGlassCard tiltStrength={2.5} glowColor="rgba(16, 185, 129, 0.14)" className="p-6 space-y-4">
               <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
                 <ShieldCheck className="h-5 w-5 text-emerald-600" />
                 Zero-Server Privacy &amp; Portable Sync
               </div>
               <p className="text-xs leading-relaxed text-slate-600">
-                Your resumes, saved jobs, and AI keys are stored locally in your browser per account—nothing is ever exposed on public GitHub servers. Switching devices? Export a single `.forge-account.json` backup file and restore it anywhere in one click.
+                Your resumes, saved jobs, and AI keys stay inside your browser per account—never exposed on public GitHub servers. Export a single `.forge-account.json` backup anytime to move between devices.
               </p>
 
               <div className="grid grid-cols-3 gap-2.5 pt-2">
                 <div className="studio-panel p-3 text-center">
                   <div className="font-mono-tech text-lg font-extrabold text-indigo-700">{savedResumes.length}</div>
-                  <div className="text-[11px] font-medium text-slate-500">Saved CVs</div>
+                  <div className="text-[11px] font-medium text-slate-600">Saved CVs</div>
                 </div>
                 <div className="studio-panel p-3 text-center">
                   <div className="font-mono-tech text-lg font-extrabold text-emerald-700">{applications.length}</div>
-                  <div className="text-[11px] font-medium text-slate-500">Tracked Jobs</div>
+                  <div className="text-[11px] font-medium text-slate-600">Tracked Jobs</div>
                 </div>
                 <div className="studio-panel p-3 text-center">
                   <div className="font-mono-tech text-lg font-extrabold text-amber-700">{armedAiCount}</div>
-                  <div className="text-[11px] font-medium text-slate-500">AI Keys</div>
+                  <div className="text-[11px] font-medium text-slate-600">AI Keys</div>
                 </div>
               </div>
-            </div>
+            </MagneticGlassCard>
 
-            {/* Save Current CV even in Guest mode */}
-            <div className="studio-card p-6 space-y-3">
+            <MagneticGlassCard tiltStrength={2.5} glowColor="rgba(14, 165, 233, 0.14)" className="p-6 space-y-3">
               <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700">
                 Quick Save Current Resume Locally
               </h3>
@@ -265,8 +278,9 @@ export const LoginPage: React.FC = () => {
                   value={cvTitle}
                   onChange={(e) => setCvTitle(e.target.value)}
                 />
-                <button
+                <MagneticButton
                   type="button"
+                  strength={0.22}
                   onClick={() => {
                     saveCurrentResumeAs(cvTitle);
                     setCvTitle('');
@@ -275,67 +289,70 @@ export const LoginPage: React.FC = () => {
                   className="studio-btn shrink-0 bg-slate-900 px-3.5 py-2 text-xs text-white hover:bg-slate-800"
                 >
                   <Plus className="h-3.5 w-3.5" /> Save
-                </button>
+                </MagneticButton>
               </div>
-            </div>
+            </MagneticGlassCard>
           </div>
         </div>
       ) : (
-        /* Signed-In User Vault Dashboard */
-        <div className="space-y-5">
-          <div className="studio-card flex flex-wrap items-center justify-between gap-4 p-6">
-            <div className="flex items-center gap-4">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-600 to-blue-600 text-base font-extrabold text-white shadow-sm">
-                {currentUser.name
-                  .split(/\s+/)
-                  .slice(0, 2)
-                  .map((w) => w[0]?.toUpperCase())
-                  .join('')}
+        /* Signed-In User Glass Vault Dashboard */
+        <div className="relative z-10 space-y-5">
+          <MagneticGlassCard tiltStrength={2} glowColor="rgba(79, 70, 229, 0.12)" className="p-6">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-4">
+                <div className="animate-float-slow flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#004f90] to-indigo-600 text-base font-extrabold text-white shadow-sm">
+                  {currentUser.name
+                    .split(/\s+/)
+                    .slice(0, 2)
+                    .map((w) => w[0]?.toUpperCase())
+                    .join('')}
+                </div>
+                <div>
+                  <h2 className="text-lg font-extrabold text-slate-900">{currentUser.name}</h2>
+                  <p className="text-xs text-slate-600">
+                    {currentUser.email} • Member since {currentUser.createdAt}
+                  </p>
+                </div>
               </div>
-              <div>
-                <h2 className="text-lg font-extrabold text-slate-900">{currentUser.name}</h2>
-                <p className="text-xs text-slate-500">
-                  {currentUser.email} • Member since {currentUser.createdAt}
-                </p>
-              </div>
-            </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={handleExportBackup}
-                className="studio-btn border border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-700 hover:bg-slate-50"
-              >
-                <Download className="h-3.5 w-3.5" /> Export Backup
-              </button>
-              <button
-                type="button"
-                onClick={() => backupInputRef.current?.click()}
-                className="studio-btn border border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-700 hover:bg-slate-50"
-              >
-                <Upload className="h-3.5 w-3.5" /> Import Backup
-              </button>
-              <button
-                type="button"
-                onClick={signOut}
-                className="studio-btn border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs text-rose-700 hover:bg-rose-100"
-              >
-                <LogOut className="h-3.5 w-3.5" /> Sign Out
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <MagneticButton
+                  type="button"
+                  onClick={handleExportBackup}
+                  className="studio-btn border border-white/80 bg-white/70 px-3.5 py-2 text-xs text-slate-700 hover:bg-white"
+                >
+                  <Download className="h-3.5 w-3.5" /> Export Backup
+                </MagneticButton>
+                <MagneticButton
+                  type="button"
+                  onClick={() => backupInputRef.current?.click()}
+                  className="studio-btn border border-white/80 bg-white/70 px-3.5 py-2 text-xs text-slate-700 hover:bg-white"
+                >
+                  <Upload className="h-3.5 w-3.5" /> Import Backup
+                </MagneticButton>
+                <MagneticButton
+                  type="button"
+                  onClick={signOut}
+                  className="studio-btn border border-rose-200/80 bg-rose-50/80 px-3.5 py-2 text-xs text-rose-700 hover:bg-rose-100"
+                >
+                  <LogOut className="h-3.5 w-3.5" /> Sign Out
+                </MagneticButton>
+              </div>
             </div>
-          </div>
+          </MagneticGlassCard>
 
           {feedback && (
             <div
-              className={`rounded-xl border px-4 py-2.5 text-xs font-semibold ${
-                feedback.ok ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-rose-200 bg-rose-50 text-rose-800'
+              className={`animate-modal-enter rounded-xl border px-4 py-2.5 text-xs font-semibold backdrop-blur-md ${
+                feedback.ok
+                  ? 'border-emerald-200/80 bg-emerald-50/80 text-emerald-800'
+                  : 'border-rose-200/80 bg-rose-50/80 text-rose-800'
               }`}
             >
               {feedback.text}
             </div>
           )}
 
-          {/* Save Current Resume Bar */}
           <div className="studio-card flex flex-wrap items-center justify-between gap-3 p-5">
             <div className="flex flex-1 items-center gap-2 min-w-[240px]">
               <input
@@ -344,7 +361,7 @@ export const LoginPage: React.FC = () => {
                 value={cvTitle}
                 onChange={(e) => setCvTitle(e.target.value)}
               />
-              <button
+              <MagneticButton
                 type="button"
                 onClick={() => {
                   saveCurrentResumeAs(cvTitle);
@@ -354,28 +371,27 @@ export const LoginPage: React.FC = () => {
                 className="studio-btn btn-sheen shrink-0 bg-indigo-600 px-4 py-2 text-xs text-white hover:bg-indigo-700"
               >
                 <Plus className="h-3.5 w-3.5" /> Save Current CV
-              </button>
+              </MagneticButton>
             </div>
 
             <div className="flex gap-2">
-              <button
+              <MagneticButton
                 type="button"
                 onClick={() => setActiveLayer('jobs')}
-                className="studio-btn border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700"
+                className="studio-btn border border-white/80 bg-white/65 px-3 py-2 text-xs text-slate-700"
               >
                 <BookmarkCheck className="h-3.5 w-3.5 text-indigo-600" /> {applications.length} Saved Jobs
-              </button>
-              <button
+              </MagneticButton>
+              <MagneticButton
                 type="button"
                 onClick={() => setActiveLayer('ai-vault')}
-                className="studio-btn border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700"
+                className="studio-btn border border-white/80 bg-white/65 px-3 py-2 text-xs text-slate-700"
               >
                 <KeyRound className="h-3.5 w-3.5 text-amber-600" /> {armedAiCount} AI Keys
-              </button>
+              </MagneticButton>
             </div>
           </div>
 
-          {/* Saved Resumes Grid */}
           <div className="studio-card p-5">
             <h3 className="mb-3 flex items-center gap-2 text-sm font-bold text-slate-900">
               <FileSpreadsheet className="h-4 w-4 text-indigo-600" /> My Saved Resumes ({savedResumes.length})
@@ -386,8 +402,12 @@ export const LoginPage: React.FC = () => {
               </p>
             ) : (
               <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
-                {savedResumes.map((item) => (
-                  <div key={item.id} className="studio-panel flex flex-col justify-between p-4">
+                {savedResumes.map((item, idx) => (
+                  <div
+                    key={item.id}
+                    style={{ animationDelay: `${idx * 60}ms` }}
+                    className="studio-panel animate-stagger flex flex-col justify-between p-4"
+                  >
                     <div>
                       <div className="flex items-center justify-between gap-2">
                         <span className="rounded-md bg-indigo-50 px-2 py-0.5 font-mono-tech text-[10px] font-bold text-indigo-700">
@@ -399,8 +419,8 @@ export const LoginPage: React.FC = () => {
                       <div className="text-xs text-slate-500">{item.targetRole || 'General Resume'}</div>
                     </div>
 
-                    <div className="mt-4 flex items-center justify-between gap-2 pt-2 border-t border-slate-200/80">
-                      <button
+                    <div className="mt-4 flex items-center justify-between gap-2 border-t border-slate-200/70 pt-2">
+                      <MagneticButton
                         type="button"
                         onClick={() => {
                           loadSavedResume(item.id);
@@ -409,11 +429,11 @@ export const LoginPage: React.FC = () => {
                         className="studio-btn btn-arrow-slide bg-indigo-600 px-3 py-1.5 text-xs text-white hover:bg-indigo-700"
                       >
                         Load in Studio <ArrowRight className="arrow-icon h-3 w-3" />
-                      </button>
+                      </MagneticButton>
                       <button
                         type="button"
                         onClick={() => deleteSavedResume(item.id)}
-                        className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                        className="rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"
                         title="Delete saved CV"
                       >
                         <Trash2 className="h-3.5 w-3.5" />

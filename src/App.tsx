@@ -29,9 +29,9 @@ export const App: React.FC = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-[#f4f6fb] text-slate-900">
-      {/* Sleek Sticky Glass/Slate Header */}
-      <header className="no-print sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
+    <div className="min-h-screen text-slate-900">
+      {/* Frosted Translucent Glass Sticky Header */}
+      <header className="no-print sticky top-0 z-40 border-b border-white/70 bg-white/65 backdrop-blur-xl">
         <div className="mx-auto flex max-w-[1460px] flex-wrap items-center justify-between gap-3 px-4 py-3">
           <button
             type="button"
@@ -56,8 +56,8 @@ export const App: React.FC = () => {
             </div>
           </button>
 
-          {/* Segmented Layer Navigation */}
-          <nav className="flex flex-wrap items-center gap-1 rounded-xl border border-slate-200 bg-slate-100/90 p-1">
+          {/* Segmented Glass Layer Navigation */}
+          <nav className="flex flex-wrap items-center gap-1 rounded-xl border border-white/80 bg-white/50 p-1 backdrop-blur-md">
             {layers.map((layer) => {
               const active = activeLayer === layer.id;
               return (

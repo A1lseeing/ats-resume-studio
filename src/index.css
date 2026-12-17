@@ -26,7 +26,12 @@ html,
 body {
   margin: 0;
   padding: 0;
-  background-color: var(--bg-canvas);
+  background:
+    radial-gradient(circle at 12% 14%, rgba(99, 102, 241, 0.14), transparent 36%),
+    radial-gradient(circle at 86% 18%, rgba(14, 165, 233, 0.14), transparent 38%),
+    radial-gradient(circle at 52% 86%, rgba(16, 185, 129, 0.12), transparent 42%),
+    #eef2f9;
+  background-attachment: fixed;
   color: var(--text-main);
   font-family: 'Inter', 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -37,29 +42,46 @@ body {
   font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-/* Modern Studio Surface & Interactive Elevation */
+/* Transparent Frosted Glassmorphism Cards & Surfaces */
 .studio-card {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.62);
+  backdrop-filter: blur(18px) saturate(165%);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  border-radius: 18px;
   box-shadow:
-    0 1px 2px rgba(15, 23, 42, 0.04),
-    0 6px 20px -4px rgba(15, 23, 42, 0.05);
-  transition: box-shadow 0.22s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.22s ease, transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    0 2px 6px rgba(15, 23, 42, 0.04),
+    0 12px 30px -8px rgba(15, 23, 42, 0.08);
+  transition:
+    box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.24s ease,
+    background-color 0.24s ease,
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .studio-card-hover:hover {
-  border-color: #c7d2fe;
+  background: rgba(255, 255, 255, 0.74);
+  border-color: rgba(129, 140, 248, 0.45);
   box-shadow:
-    0 4px 10px rgba(79, 70, 229, 0.06),
-    0 14px 28px -6px rgba(15, 23, 42, 0.1);
-  transform: translateY(-2px);
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 8px 20px rgba(79, 70, 229, 0.08),
+    0 20px 38px -10px rgba(15, 23, 42, 0.12);
+  transform: translateY(-3px);
 }
 
 .studio-panel {
-  background: var(--bg-subtle);
-  border: 1px solid var(--border-subtle);
-  border-radius: 12px;
+  background: rgba(248, 250, 252, 0.55);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(226, 232, 240, 0.85);
+  border-radius: 13px;
+  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.studio-panel:hover {
+  background: rgba(255, 255, 255, 0.72);
+  border-color: rgba(199, 210, 254, 0.9);
 }
 
 .studio-btn {
@@ -122,21 +144,19 @@ body {
 
 .studio-input {
   width: 100%;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-strong);
+  background: rgba(255, 255, 255, 0.76);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(148, 163, 184, 0.5);
   border-radius: 10px;
   padding: 0.5rem 0.75rem;
   font-size: 0.875rem;
   color: var(--text-main);
-  transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
-}
-
-.studio-input:hover:not(:disabled) {
-  border-color: #94a3b8;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
 }
 
 .studio-input:focus {
   outline: none;
+  background: rgba(255, 255, 255, 0.96);
   border-color: var(--brand-primary);
   box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14);
 }
@@ -258,6 +278,38 @@ body {
 
 .animate-stagger {
   animation: staggerFadeUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes ambientDrift1 {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(28px, -22px, 0) scale(1.08);
+  }
+}
+
+@keyframes ambientDrift2 {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-26px, 24px, 0) scale(1.06);
+  }
+}
+
+.animate-ambient-1 {
+  animation: ambientDrift1 14s ease-in-out infinite;
+}
+
+.animate-ambient-2 {
+  animation: ambientDrift2 17s ease-in-out infinite;
+}
+
+/* Magnetic pointer transition helper */
+.magnetic-pull {
+  will-change: transform;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease;
 }
 
 /* Custom sleek scrollbars */

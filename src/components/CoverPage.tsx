@@ -21,6 +21,7 @@ import { TEMPLATE_CATALOG } from '../data/templates';
 import { computeAtsAnalysis } from '../lib/atsEngine';
 import { useAppStore } from '../store/useAppStore';
 import type { TemplateId } from '../types/resume';
+import { MagneticButton, MagneticGlassCard } from './Magnetic';
 
 interface ShowcasePreset {
   theme: TemplateId;
@@ -139,20 +140,20 @@ export const CoverPage: React.FC = () => {
 
   return (
     <div className="relative space-y-10 pb-8 animate-layer-enter">
-      {/* RenderCV-Inspired Editorial Hero + Live Morphing Data-to-CV Showcase */}
-      <section className="relative overflow-hidden rounded-3xl border border-slate-200/90 bg-white px-6 py-9 shadow-[0_20px_60px_-20px_rgba(15,23,42,0.1)] sm:px-10 sm:py-12">
+      {/* RenderCV-Inspired Editorial Glass Hero + Live Morphing Data-to-CV Showcase */}
+      <section className="studio-card relative overflow-hidden rounded-3xl px-6 py-9 sm:px-10 sm:py-12">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-[#004f90]/10 blur-3xl"
+          className="animate-ambient-1 pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-[#004f90]/18 blur-3xl"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -bottom-24 -left-24 h-72 w-72 rounded-full bg-indigo-500/10 blur-3xl"
+          className="animate-ambient-2 pointer-events-none absolute -bottom-24 -left-24 h-72 w-72 rounded-full bg-indigo-500/18 blur-3xl"
         />
 
         {/* Centered Editorial Header (Inspired by RenderCV's clean precision) */}
         <div className="relative mx-auto max-w-3xl text-center">
-          <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1 text-xs font-semibold text-slate-700">
+          <div className="inline-flex items-center gap-2 rounded-full border border-white/80 bg-white/65 px-3.5 py-1 text-xs font-semibold text-slate-700 backdrop-blur-md">
             <span className="relative flex h-2 w-2">
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-75" />
               <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-600" />
@@ -172,42 +173,45 @@ export const CoverPage: React.FC = () => {
             Inspired by typeset precision: structured resume data morphs instantaneously across 8 ATS-safe templates, pairs with live job discovery, and uses your free-tier AI keys with automatic failover.
           </p>
 
-          {/* Primary Animated Action Buttons */}
+          {/* Primary Magnetic Animated Action Buttons */}
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-            <button
+            <MagneticButton
               type="button"
+              strength={0.22}
               onClick={() => setActiveLayer('builder')}
               className="studio-btn btn-sheen btn-arrow-slide bg-gradient-to-r from-[#004f90] to-indigo-600 px-6 py-3 text-sm font-bold text-white shadow-md shadow-indigo-600/20"
             >
               <Sparkles className="h-4 w-4" />
               <span>Open Resume Studio</span>
               <ArrowRight className="arrow-icon h-4 w-4" />
-            </button>
+            </MagneticButton>
 
-            <button
+            <MagneticButton
               type="button"
+              strength={0.22}
               onClick={() => setActiveLayer('tailor')}
-              className="studio-btn btn-arrow-slide border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-800 hover:border-indigo-300 hover:bg-indigo-50/40"
+              className="studio-btn btn-arrow-slide border border-white/85 bg-white/70 px-5 py-3 text-sm font-semibold text-slate-800 backdrop-blur-md hover:bg-white/95"
             >
               <Target className="h-4 w-4 text-indigo-600" />
               <span>Paste Job Description</span>
-            </button>
+            </MagneticButton>
 
-            <button
+            <MagneticButton
               type="button"
+              strength={0.22}
               onClick={() => setActiveLayer('auth')}
-              className="studio-btn btn-arrow-slide border border-slate-200 bg-slate-50 px-5 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-100"
+              className="studio-btn btn-arrow-slide border border-white/85 bg-white/55 px-5 py-3 text-sm font-semibold text-slate-700 backdrop-blur-md hover:bg-white/90"
             >
               <LogIn className="h-4 w-4 text-[#004f90]" />
               <span>{currentUser ? `${currentUser.name}'s Vault` : 'Sign In / Save CVs'}</span>
-            </button>
+            </MagneticButton>
           </div>
         </div>
 
         {/* RenderCV-Inspired Animated "Structured Data -> Typeset Resume" Showcase */}
         <div className="relative mt-10">
           {/* Interactive Theme Morph Controls */}
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-slate-50/80 px-4 py-2">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/80 bg-white/55 px-4 py-2 backdrop-blur-md">
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="mr-1 font-mono-tech text-[11px] font-bold uppercase text-slate-500">
                 Live Design Morph:
@@ -257,8 +261,8 @@ export const CoverPage: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-[0.92fr_auto_1.08fr]">
-            {/* Left: Structured Schema / YAML-Inspired Live Spec */}
-            <div className="flex flex-col justify-between rounded-2xl border border-slate-800 bg-slate-950 p-5 font-mono-tech text-xs text-slate-200 shadow-lg">
+            {/* Left: Translucent Dark Glass Structured Spec */}
+            <div className="flex flex-col justify-between rounded-2xl border border-slate-700/70 bg-slate-950/90 p-5 font-mono-tech text-xs text-slate-200 shadow-lg backdrop-blur-md">
               <div>
                 <div className="mb-3 flex items-center justify-between border-b border-slate-800 pb-2 text-[11px] text-slate-400">
                   <span>cv_config.yaml</span>
@@ -316,8 +320,8 @@ export const CoverPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Right: Live Morphing Typeset Resume Preview */}
-            <div className="relative rounded-2xl border border-slate-200 bg-slate-100/80 p-4">
+            {/* Right: Live Morphing Typeset Resume Preview on Frosted Glass Frame */}
+            <div className="relative rounded-2xl border border-white/80 bg-white/45 p-4 backdrop-blur-md">
               <div
                 key={activePreset.theme}
                 className={`animate-modal-enter rounded-xl bg-white p-5 shadow-md transition-all duration-500 ${activePreset.fontClass} ${
@@ -479,17 +483,18 @@ export const CoverPage: React.FC = () => {
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
           {featureCards.map((card, idx) => (
-            <div
+            <MagneticGlassCard
               key={card.layer}
+              tiltStrength={3.5}
               style={{ animationDelay: `${idx * 80}ms` }}
-              className={`studio-card studio-card-hover animate-stagger flex flex-col justify-between bg-gradient-to-br ${card.accent} p-5`}
+              className={`animate-stagger flex flex-col justify-between bg-gradient-to-br ${card.accent} p-5`}
             >
               <div>
                 <div className="flex items-center justify-between">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white shadow-xs ring-1 ring-slate-200/70">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/80 bg-white/80 shadow-xs backdrop-blur-xs">
                     {card.icon}
                   </div>
-                  <span className="font-mono-tech rounded-full bg-white/90 px-2.5 py-0.5 text-[10px] font-bold text-slate-600 ring-1 ring-slate-200">
+                  <span className="font-mono-tech rounded-full border border-white/80 bg-white/75 px-2.5 py-0.5 text-[10px] font-bold text-slate-600">
                     {card.badge}
                   </span>
                 </div>
@@ -497,15 +502,16 @@ export const CoverPage: React.FC = () => {
                 <p className="mt-1.5 text-xs leading-relaxed text-slate-600">{card.desc}</p>
               </div>
 
-              <button
+              <MagneticButton
                 type="button"
+                strength={0.2}
                 onClick={() => setActiveLayer(card.layer)}
-                className="studio-btn btn-arrow-slide mt-5 w-full border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-800 hover:border-indigo-300 hover:text-indigo-700"
+                className="studio-btn btn-arrow-slide mt-5 w-full border border-white/80 bg-white/75 px-3.5 py-2 text-xs font-bold text-slate-800 backdrop-blur-xs hover:bg-white hover:text-indigo-700"
               >
                 <span>{card.cta}</span>
                 <ArrowRight className="arrow-icon h-3.5 w-3.5" />
-              </button>
-            </div>
+              </MagneticButton>
+            </MagneticGlassCard>
           ))}
         </div>
       </section>
