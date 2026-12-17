@@ -180,9 +180,22 @@ export interface DesignSettings {
   skillsStyle: 'tags' | 'inline' | 'categorized';
 }
 
+export interface CoverLetterData {
+  enabled: boolean;
+  recipientName: string;
+  recipientTitle: string;
+  companyName: string;
+  date: string;
+  subject: string;
+  greeting: string;
+  body: string;
+  closing: string;
+}
+
 export interface ResumeData {
   personal: PersonalInfo;
   summary: string;
+  coverLetter: CoverLetterData;
   experience: ExperienceItem[];
   education: EducationItem[];
   skills: SkillGroup[];

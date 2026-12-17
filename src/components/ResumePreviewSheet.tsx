@@ -363,19 +363,84 @@ export const ResumePreviewSheet: React.FC<ResumePreviewSheetProps> = ({ resume, 
   const sideSections = isTwoCol ? visibleSections.filter((s) => sidebarKeys.has(s.id)) : [];
 
   return (
-    <div
-      id="resume-print-root"
-      ref={sheetRef}
-      className="resume-page-sheet mx-auto bg-white text-neutral-900 shadow-[0_12px_36px_-8px_rgba(15,23,42,0.22)] ring-1 ring-slate-200"
-      style={{
-        width: `${pageWidthMm}mm`,
-        minHeight: `${pageMinHeightMm}mm`,
-        padding: `${design.marginMm}mm`,
-        fontFamily: FONT_STACKS[design.fontFamily],
-        fontSize: `${design.fontSizePt}pt`,
-        lineHeight: design.lineHeight,
-      }}
-    >
+    <div id="resume-print-root" className="space-y-6 print:space-y-0">
+      {resume.coverLetter?.enabled && (
+        <div
+          className="resume-page-sheet mx-auto bg-white text-neutral-900 shadow-[0_12px_36px_-8px_rgba(15,23,42,0.22)] ring-1 ring-slate-200 print:break-after-page"
+          style={{
+            width: `${pageWidthMm}mm`,
+            minHeight: `${pageMinHeightMm}mm`,
+            padding: `${design.marginMm}mm`,
+            fontFamily: FONT_STACKS[design.fontFamily],
+            fontSize: `${design.fontSizePt}pt`,
+            lineHeight: Math.max(1.38, design.lineHeight),
+          }}
+        >
+          <div className={isBordered ? 'border-[3px] border-black p-5 min-h-full' : ''}>
+            <header className="mb-6 border-b-2 pb-3" style={{ borderColor: accent }}>
+              <h1 className="text-[1.9em] font-extrabold tracking-tight" style={{ color: accent }}>
+                {personal.fullName || 'Your Name'}
+              </h1>
+              {personal.targetRole && (
+                <div className="mt-0.5 text-[1.05em] font-semibold text-neutral-700">{personal.targetRole}</div>
+              )}
+              <div className="mt-1.5 flex flex-wrap gap-x-3 text-[0.86em] text-neutral-600">
+                {[personal.email, personal.phone, personal.location, personal.website?.replace(/^https?:\/\//, '')]
+                  .filter(Boolean)
+                  .join(' • ')}
+              </div>
+            </header>
+
+            <div className="mb-5 flex justify-between text-[0.94em] text-neutral-700">
+              <div>
+                <div className="font-bold text-neutral-900">{resume.coverLetter.recipientName}</div>
+                {resume.coverLetter.recipientTitle && <div>{resume.coverLetter.recipientTitle}</div>}
+                {resume.coverLetter.companyName && <div className="font-semibold">{resume.coverLetter.companyName}</div>}
+              </div>
+              <div className="font-medium text-neutral-600">{resume.coverLetter.date}</div>
+            </div>
+
+            {resume.coverLetter.subject && (
+              <div className="mb-4 font-bold text-neutral-900" style={{ color: accent }}>
+                Re: {resume.coverLetter.subject}
+              </div>
+            )}
+
+            <div className="space-y-3 text-[0.96em] leading-relaxed text-neutral-800">
+              <p className="font-semibold">{resume.coverLetter.greeting}</p>
+              {resume.coverLetter.body
+                .split(/\n{2,}/)
+                .filter((p) => p.trim())
+                .map((para, i) => (
+                  <p key={i} className="whitespace-pre-line">
+                    {para}
+                  </p>
+                ))}
+            </div>
+
+            <div className="mt-8 text-[0.95em]">
+              <p>{resume.coverLetter.closing}</p>
+              {design.showSignature && personal.signatureDataUrl && (
+                <img src={personal.signatureDataUrl} alt="Signature" className="my-2 h-10 object-contain" />
+              )}
+              <p className="mt-3 font-bold text-neutral-950">{personal.fullName}</p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div
+        ref={sheetRef}
+        className="resume-page-sheet mx-auto bg-white text-neutral-900 shadow-[0_12px_36px_-8px_rgba(15,23,42,0.22)] ring-1 ring-slate-200"
+        style={{
+          width: `${pageWidthMm}mm`,
+          minHeight: `${pageMinHeightMm}mm`,
+          padding: `${design.marginMm}mm`,
+          fontFamily: FONT_STACKS[design.fontFamily],
+          fontSize: `${design.fontSizePt}pt`,
+          lineHeight: design.lineHeight,
+        }}
+      >
       <div className={isBordered ? 'border-[3px] border-black p-4 min-h-full' : ''}>
         {isBordered && (
           <div className="mb-2 text-center text-[1.15em] font-bold tracking-[0.2em] underline">RESUME</div>
@@ -503,6 +568,7 @@ export const ResumePreviewSheet: React.FC<ResumePreviewSheetProps> = ({ resume, 
             </div>
           )}
       </div>
+    </div>
     </div>
   );
 };

@@ -173,7 +173,7 @@ export const TailorLayer: React.FC = () => {
                 type="button"
                 disabled={loading || !jobDescription.trim()}
                 onClick={handleRunTailoring}
-                className="studio-btn bg-indigo-600 px-4 py-2.5 text-xs text-white shadow-sm hover:bg-indigo-700"
+                className="studio-btn btn-sheen bg-indigo-600 px-4 py-2.5 text-xs text-white shadow-sm hover:bg-indigo-700"
               >
                 <Wand2 className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
                 {loading ? 'Analyzing & Tailoring...' : 'Generate Tailored Suggestions'}
@@ -182,9 +182,9 @@ export const TailorLayer: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setActiveLayer('builder')}
-                className="studio-btn border border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-700 hover:bg-slate-50"
+                className="studio-btn btn-arrow-slide border border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-700 hover:bg-slate-50"
               >
-                Preview Updated Resume <ArrowRight className="h-3.5 w-3.5" />
+                Preview Updated Resume <ArrowRight className="arrow-icon h-3.5 w-3.5" />
               </button>
             </div>
           </div>

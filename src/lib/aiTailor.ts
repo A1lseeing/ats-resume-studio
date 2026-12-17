@@ -279,3 +279,48 @@ export async function improveSingleBulletWithAI(params: {
     },
   });
 }
+
+const CoverLetterDraftSchema = z.object({
+  subject: z.string(),
+  body: z.string(),
+});
+
+export async function draftCoverLetterWithAI(params: {
+  resume: ResumeData;
+  jdText: string;
+  companyName: string;
+  slots: AIProviderSlot[];
+  onSlotUpdate?: (slotId: string, patch: Partial<AIProviderSlot>) => void;
+}): Promise<AIRouterResult<{ subject: string; body: string }>> {
+  const { resume, jdText, companyName, slots, onSlotUpdate } = params;
+  const ats = computeAtsAnalysis(resume, jdText);
+  const role = ats.extractedRole || resume.personal.targetRole || 'Open Role';
+
+  return runWithMultiAIFailover({
+    taskName: 'Cover Letter Draft',
+    slots,
+    systemPrompt:
+      'Return ONLY JSON: {"subject": "...", "body": "..."}. Write a crisp 2-3 paragraph professional cover letter grounded strictly in the candidate resume. No clichés.',
+    userPrompt: `Candidate: ${resume.personal.fullName}\nRole: ${role}\nCompany: ${companyName}\nSummary: ${resume.summary}\nSkills: ${resume.skills
+      .flatMap((s) => s.items)
+      .slice(0, 14)
+      .join(', ')}\nTop Experience: ${resume.experience
+      .slice(0, 2)
+      .map((e) => `${e.role} at ${e.company}: ${e.bullets.slice(0, 2).join('; ')}`)
+      .join(' | ')}\nTarget JD:\n${jdText.slice(0, 1800)}`,
+    schema: CoverLetterDraftSchema,
+    onSlotUpdate,
+    offlineFallback: () => {
+      const topSkills = ats.matchedKeywords.slice(0, 6).join(', ') || resume.skills[0]?.items.slice(0, 5).join(', ');
+      const recentExp = resume.experience[0];
+      return {
+        subject: `Application for ${role}${companyName ? ` — ${companyName}` : ''}`,
+        body: `I am excited to apply for the ${role} opportunity${companyName ? ` at ${companyName}` : ''}. ${resume.summary}\n\n${
+          recentExp
+            ? `Most recently as ${recentExp.role} at ${recentExp.company}, I focused on high-impact delivery: ${recentExp.bullets[0] ?? ''} `
+            : ''
+        }My background in ${topSkills || 'modern systems delivery'} aligns directly with the requirements in your posting.\n\nThank you for your time and consideration. I would welcome the chance to discuss how I can contribute to your team.`,
+      };
+    },
+  });
+}

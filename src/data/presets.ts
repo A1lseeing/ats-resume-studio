@@ -39,6 +39,18 @@ export const EMPTY_RESUME: ResumeData = {
   },
   summary:
     'Full-stack systems engineer with 6+ years building high-throughput TypeScript, React, Node.js, and Python microservices on AWS and Kubernetes. Reduced API p95 latency by 42% and shipped zero-downtime billing pipelines serving 1.4M monthly users.',
+  coverLetter: {
+    enabled: false,
+    recipientName: 'Hiring Committee',
+    recipientTitle: 'Engineering & Talent Acquisition',
+    companyName: 'Target Organization',
+    date: 'December 17, 2026',
+    subject: 'Application for Senior Full-Stack & Cloud Systems Engineer',
+    greeting: 'Dear Hiring Manager,',
+    body:
+      'I am writing to express strong interest in joining your team. Over the past 6+ years, I have architected high-throughput TypeScript, React, Node.js, and Python systems on AWS and Kubernetes, cutting API p95 latency by 42% and scaling billing pipelines to 1.4M monthly users.\n\nWith hands-on ownership across architecture, observability, and mentoring, I can contribute immediately to your roadmap while maintaining rigorous reliability and clean engineering standards.',
+    closing: 'Sincerely,',
+  },
   experience: [
     {
       id: 'exp-1',

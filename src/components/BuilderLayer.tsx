@@ -12,6 +12,7 @@ import {
   FileText,
   GraduationCap,
   Layers,
+  Mail,
   Minimize2,
   Palette,
   Plus,
@@ -25,7 +26,7 @@ import {
 } from 'lucide-react';
 import { RESUME_PRESETS } from '../data/presets';
 import { TEMPLATE_CATALOG } from '../data/templates';
-import { improveSingleBulletWithAI } from '../lib/aiTailor';
+import { draftCoverLetterWithAI, improveSingleBulletWithAI } from '../lib/aiTailor';
 import { computeResumeDensity } from '../lib/atsEngine';
 import { exportResumeAsMarkdown, importFromJsonText, importFromLinkedInZip } from '../lib/importers';
 import { useAppStore } from '../store/useAppStore';
@@ -33,7 +34,7 @@ import type { EmploymentType, LanguageItem } from '../types/resume';
 import { PhotoCropModal, SignaturePadWidget } from './MediaCropModal';
 import { ResumePreviewSheet } from './ResumePreviewSheet';
 
-type EditorTab = 'identity' | 'experience' | 'skills-edu' | 'extras' | 'design';
+type EditorTab = 'identity' | 'experience' | 'skills-edu' | 'extras' | 'cover-letter' | 'design';
 
 const ACCENT_SWATCHES = ['#4f46e5', '#1d4ed8', '#0f172a', '#0f4c81', '#059669', '#b45309', '#991b1b', '#7c3aed'];
 
@@ -60,6 +61,7 @@ export const BuilderLayer: React.FC = () => {
   const [cropSrc, setCropSrc] = useState<string | null>(null);
   const [statusBanner, setStatusBanner] = useState<string | null>(null);
   const [improvingBulletKey, setImprovingBulletKey] = useState<string | null>(null);
+  const [draftingCover, setDraftingCover] = useState(false);
 
   const sheetRef = useRef<HTMLDivElement | null>(null);
   const importRef = useRef<HTMLInputElement | null>(null);
@@ -150,6 +152,7 @@ export const BuilderLayer: React.FC = () => {
     { id: 'experience', label: 'Experience & Projects', icon: <Briefcase className="h-3.5 w-3.5" /> },
     { id: 'skills-edu', label: 'Skills & Education', icon: <GraduationCap className="h-3.5 w-3.5" /> },
     { id: 'extras', label: 'Certs, Gov & Custom', icon: <Award className="h-3.5 w-3.5" /> },
+    { id: 'cover-letter', label: 'Cover Page', icon: <Mail className="h-3.5 w-3.5" /> },
     { id: 'design', label: 'Templates & Layout', icon: <Palette className="h-3.5 w-3.5" /> },
   ];
 
@@ -247,7 +250,7 @@ export const BuilderLayer: React.FC = () => {
           <button
             type="button"
             onClick={() => window.print()}
-            className="studio-btn bg-indigo-600 px-3.5 py-1.5 text-xs text-white shadow-sm hover:bg-indigo-700"
+            className="studio-btn btn-sheen bg-indigo-600 px-3.5 py-1.5 text-xs text-white shadow-sm hover:bg-indigo-700"
           >
             <Printer className="h-3.5 w-3.5" /> Export PDF
           </button>
@@ -1426,7 +1429,162 @@ export const BuilderLayer: React.FC = () => {
               </div>
             )}
 
-            {/* TAB 5: TEMPLATES & LAYOUT */}
+            {/* TAB 5: COVER PAGE / COVER LETTER */}
+            {tab === 'cover-letter' && (
+              <div className="space-y-4">
+                <div className="studio-panel flex flex-wrap items-center justify-between gap-3 p-3.5">
+                  <label className="flex items-center gap-2 text-xs font-bold text-slate-800">
+                    <input
+                      type="checkbox"
+                      checked={resume.coverLetter.enabled}
+                      onChange={(e) =>
+                        updateResume((d) => {
+                          d.coverLetter.enabled = e.target.checked;
+                        })
+                      }
+                      className="h-4 w-4 accent-indigo-600"
+                    />
+                    Include Cover Letter Page Before Resume (Shown in Preview &amp; PDF)
+                  </label>
+                  <button
+                    type="button"
+                    disabled={draftingCover}
+                    onClick={async () => {
+                      setDraftingCover(true);
+                      try {
+                        const res = await draftCoverLetterWithAI({
+                          resume,
+                          jdText: jobDescription,
+                          companyName: resume.coverLetter.companyName,
+                          slots: aiSlots,
+                          onSlotUpdate: updateAISlot,
+                        });
+                        pushTelemetry(res.telemetry);
+                        updateResume((d) => {
+                          d.coverLetter.enabled = true;
+                          d.coverLetter.subject = res.data.subject;
+                          d.coverLetter.body = res.data.body;
+                        });
+                        showToast(`Cover page drafted via ${res.usedSlotLabel}`);
+                      } finally {
+                        setDraftingCover(false);
+                      }
+                    }}
+                    className="studio-btn btn-sheen bg-indigo-600 px-3 py-1.5 text-xs text-white hover:bg-indigo-700"
+                  >
+                    <Sparkles className={`h-3.5 w-3.5 ${draftingCover ? 'animate-spin' : ''}`} />
+                    {draftingCover ? 'Drafting...' : 'Auto-Draft From Resume & JD'}
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-600">Recipient Name</label>
+                    <input
+                      className="studio-input text-xs"
+                      value={resume.coverLetter.recipientName}
+                      onChange={(e) =>
+                        updateResume((d) => {
+                          d.coverLetter.recipientName = e.target.value;
+                        })
+                      }
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-600">Recipient Title / Department</label>
+                    <input
+                      className="studio-input text-xs"
+                      value={resume.coverLetter.recipientTitle}
+                      onChange={(e) =>
+                        updateResume((d) => {
+                          d.coverLetter.recipientTitle = e.target.value;
+                        })
+                      }
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-600">Company / Organization</label>
+                    <input
+                      className="studio-input text-xs"
+                      value={resume.coverLetter.companyName}
+                      onChange={(e) =>
+                        updateResume((d) => {
+                          d.coverLetter.companyName = e.target.value;
+                        })
+                      }
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-600">Date</label>
+                    <input
+                      className="studio-input text-xs"
+                      value={resume.coverLetter.date}
+                      onChange={(e) =>
+                        updateResume((d) => {
+                          d.coverLetter.date = e.target.value;
+                        })
+                      }
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-600">Subject / Re: Line</label>
+                  <input
+                    className="studio-input text-xs"
+                    value={resume.coverLetter.subject}
+                    onChange={(e) =>
+                      updateResume((d) => {
+                        d.coverLetter.subject = e.target.value;
+                      })
+                    }
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-600">Greeting</label>
+                    <input
+                      className="studio-input text-xs"
+                      value={resume.coverLetter.greeting}
+                      onChange={(e) =>
+                        updateResume((d) => {
+                          d.coverLetter.greeting = e.target.value;
+                        })
+                      }
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-600">Sign-Off Closing</label>
+                    <input
+                      className="studio-input text-xs"
+                      value={resume.coverLetter.closing}
+                      onChange={(e) =>
+                        updateResume((d) => {
+                          d.coverLetter.closing = e.target.value;
+                        })
+                      }
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-600">Letter Body (Separate paragraphs with blank lines)</label>
+                  <textarea
+                    rows={7}
+                    className="studio-input text-xs leading-relaxed"
+                    value={resume.coverLetter.body}
+                    onChange={(e) =>
+                      updateResume((d) => {
+                        d.coverLetter.body = e.target.value;
+                      })
+                    }
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* TAB 6: TEMPLATES & LAYOUT */}
             {tab === 'design' && (
               <div className="space-y-5">
                 <div>

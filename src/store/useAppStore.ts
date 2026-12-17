@@ -6,7 +6,7 @@ import type { AIProviderSlot, AITelemetryEntry } from '../types/ai';
 import type { JobApiKeys, JobCategory, JobListing, JobSourceId, TrackedApplication } from '../types/jobs';
 import type { ResumeData, ResumeSuggestion, SectionKey } from '../types/resume';
 
-export type AppLayer = 'builder' | 'tailor' | 'jobs' | 'ai-vault';
+export type AppLayer = 'home' | 'builder' | 'tailor' | 'jobs' | 'ai-vault';
 
 const STORAGE_KEYS = {
   resume: 'forge_cv_resume_v1',
@@ -104,10 +104,19 @@ interface AppState {
 }
 
 export const useAppStore = create<AppState>((set, get) => ({
-  activeLayer: 'builder',
+  activeLayer: 'home',
   setActiveLayer: (activeLayer) => set({ activeLayer }),
 
-  resume: safeLoad<ResumeData>(STORAGE_KEYS.resume, EMPTY_RESUME),
+  resume: (() => {
+    const loaded = safeLoad<Partial<ResumeData>>(STORAGE_KEYS.resume, EMPTY_RESUME);
+    return {
+      ...EMPTY_RESUME,
+      ...loaded,
+      personal: { ...EMPTY_RESUME.personal, ...loaded.personal },
+      coverLetter: { ...EMPTY_RESUME.coverLetter, ...loaded.coverLetter },
+      design: { ...EMPTY_RESUME.design, ...loaded.design },
+    };
+  })(),
   undoStack: [],
   redoStack: [],
 
