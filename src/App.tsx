@@ -3,7 +3,6 @@ import {
   Briefcase,
   Compass,
   FileSpreadsheet,
-  Home,
   LogIn,
   Moon,
   Radar,
@@ -38,13 +37,12 @@ export const App: React.FC = () => {
 
   const workspaceLayers: Array<{ id: AppLayer; title: string; subtitle?: string; icon: React.ReactNode }> = currentUser
     ? [
-        { id: 'home', title: 'Home', icon: <Home className="h-4 w-4" /> },
         { id: 'builder', title: 'Studio', subtitle: '8 Themes', icon: <FileSpreadsheet className="h-4 w-4" /> },
         { id: 'tailor', title: 'JD Tailor', subtitle: `${ats.overallScore}%`, icon: <Target className="h-4 w-4" /> },
         { id: 'jobs', title: 'Jobs', subtitle: 'IN + Global', icon: <Radar className="h-4 w-4" /> },
         { id: 'guide', title: 'Career Guide', icon: <Compass className="h-4 w-4" /> },
       ]
-    : [{ id: 'home', title: 'Home', icon: <Home className="h-4 w-4" /> }];
+    : [];
 
   const renderBody = () => {
     if (activeLayer === 'home') return <CoverPage />;
@@ -85,35 +83,37 @@ export const App: React.FC = () => {
           </button>
 
           {/* Segmented Glass Navigation — Workspace tabs appear after login */}
-          <nav className="flex flex-wrap items-center gap-1 rounded-xl border border-white/60 bg-white/45 p-1 backdrop-blur-md">
-            {workspaceLayers.map((layer) => {
-              const active = activeLayer === layer.id;
-              return (
-                <button
-                  key={layer.id}
-                  type="button"
-                  onClick={() => setActiveLayer(layer.id)}
-                  className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all duration-200 active:scale-[0.97] ${
-                    active
-                      ? 'bg-white text-teal-800 shadow-sm ring-1 ring-teal-500/20'
-                      : 'text-slate-600 hover:bg-white/60 hover:text-slate-900'
-                  }`}
-                >
-                  {layer.icon}
-                  <span>{layer.title}</span>
-                  {layer.subtitle && (
-                    <span
-                      className={`hidden rounded-full px-1.5 py-0.2 font-mono-tech text-[10px] sm:inline-block ${
-                        active ? 'bg-teal-500/15 text-teal-800' : 'bg-slate-200/70 text-slate-600'
-                      }`}
-                    >
-                      {layer.subtitle}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </nav>
+          {workspaceLayers.length > 0 && (
+            <nav className="flex flex-wrap items-center gap-1 rounded-xl border border-white/60 bg-white/45 p-1 backdrop-blur-md">
+              {workspaceLayers.map((layer) => {
+                const active = activeLayer === layer.id;
+                return (
+                  <button
+                    key={layer.id}
+                    type="button"
+                    onClick={() => setActiveLayer(layer.id)}
+                    className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all duration-200 active:scale-[0.97] ${
+                      active
+                        ? 'bg-white text-teal-800 shadow-sm ring-1 ring-teal-500/20'
+                        : 'text-slate-600 hover:bg-white/60 hover:text-slate-900'
+                    }`}
+                  >
+                    {layer.icon}
+                    <span>{layer.title}</span>
+                    {layer.subtitle && (
+                      <span
+                        className={`hidden rounded-full px-1.5 py-0.2 font-mono-tech text-[10px] sm:inline-block ${
+                          active ? 'bg-teal-500/15 text-teal-800' : 'bg-slate-200/70 text-slate-600'
+                        }`}
+                      >
+                        {layer.subtitle}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </nav>
+          )}
 
           {/* Saved Jobs Pill (post-login only) + Theme Toggle + Sign In / Account */}
           <div className="flex items-center gap-2">

@@ -1,13 +1,17 @@
 import React, { useEffect, useState } from 'react';
 import {
-  ArrowLeft,
   ArrowRight,
+  BookmarkCheck,
+  Calendar,
   CheckCircle2,
   Compass,
   FileCheck2,
   FileSpreadsheet,
+  Filter,
+  Globe2,
   Layers,
   LogIn,
+  MapPin,
   Palette,
   Pause,
   Play,
@@ -15,6 +19,7 @@ import {
   ShieldCheck,
   Sparkles,
   Target,
+  TrendingUp,
   Zap,
 } from 'lucide-react';
 import { RESUME_PRESETS } from '../data/presets';
@@ -38,6 +43,9 @@ interface ShowcasePreset {
   sampleBullet: string;
   sampleSkills: string[];
 }
+
+type WorkflowDemoTab = 'tailor' | 'jobs' | 'guide' | 'account';
+type DemoJobRegionFilter = 'All' | 'India' | 'Global / Remote' | 'Government';
 
 // Varied illustrative personas across the interactive Studio showcase (never repeating one name)
 const MORPH_PRESETS: ShowcasePreset[] = [
@@ -103,13 +111,55 @@ const MORPH_PRESETS: ShowcasePreset[] = [
   },
 ];
 
+const DEMO_JOB_FEED = [
+  {
+    id: 'demo-in-1',
+    title: 'Backend Platform Engineer',
+    company: 'FinStack Technologies',
+    location: 'Bengaluru / Hybrid, India',
+    regionTag: 'India' as const,
+    category: 'Full-Time',
+    experience: 'Mid-Level (2-5 yrs)',
+    posted: '2 days ago',
+    match: 92,
+  },
+  {
+    id: 'demo-gl-1',
+    title: 'Remote Analytics Engineer',
+    company: 'Northstar Cloud Systems',
+    location: 'Remote (Europe / Global)',
+    regionTag: 'Global / Remote' as const,
+    category: 'Contract / Remote',
+    experience: 'Mid-Level (2+ yrs)',
+    posted: '1 day ago',
+    match: 88,
+  },
+  {
+    id: 'demo-gov-1',
+    title: 'Young Professional — Digital Governance',
+    company: 'National E-Governance Division',
+    location: 'New Delhi, India',
+    regionTag: 'Government' as const,
+    category: 'Government / PSU',
+    experience: '0-3 yrs',
+    posted: '4 days ago',
+    match: 85,
+  },
+];
+
 export const CoverPage: React.FC = () => {
   const { setActiveLayer, loadPreset, updateResume, currentUser } = useAppStore();
   const [morphIdx, setMorphIdx] = useState(0);
   const [autoPlay, setAutoPlay] = useState(true);
   const [stepTick, setStepTick] = useState(0);
 
-  // Rotate Studio preset + simulate fields filling progressively on the Studio side
+  // Interactive workflow walkthrough state
+  const [activeWorkflow, setActiveWorkflow] = useState<WorkflowDemoTab>('tailor');
+  const [tailorApplied, setTailorApplied] = useState(false);
+  const [demoRegion, setDemoRegion] = useState<DemoJobRegionFilter>('All');
+  const [savedDemoIds, setSavedDemoIds] = useState<string[]>(['demo-in-1']);
+
+  // Rotate Studio preset + simulate fields filling progressively on the Studio Editor side
   useEffect(() => {
     if (!autoPlay) return;
     const tickTimer = setInterval(() => {
@@ -126,7 +176,6 @@ export const CoverPage: React.FC = () => {
 
   const activePreset = MORPH_PRESETS[morphIdx];
 
-  // Calculate progressive typing state across Studio fields (0..18 ticks)
   const activeField =
     stepTick < 4 ? 'name' : stepTick < 8 ? 'role' : stepTick < 11 ? 'city' : stepTick < 15 ? 'bullet' : 'skills';
 
@@ -164,12 +213,21 @@ export const CoverPage: React.FC = () => {
     setActiveLayer(layer);
   };
 
+  const filteredDemoJobs = DEMO_JOB_FEED.filter(
+    (j) => demoRegion === 'All' || j.regionTag === demoRegion
+  );
+
   const featureCards = [
     {
       layer: 'builder' as const,
       badge: 'Layer 01',
       title: 'Universal Resume & Cover Studio',
-      desc: '8 ATS-safe templates, toggleable sections, canvas photo cropper, signature pad, cover page builder & 1-page auto-fit.',
+      desc: 'Build CVs with full control over layout, sections, visuals, and export.',
+      bullets: [
+        '8 ATS-safe layouts with live accent color, font & 1-page auto-fit',
+        'Toggle, reorder, and customize every section + optional cover letter page',
+        'Built-in photo cropper, handwritten signature pad & PDF / JSON export',
+      ],
       icon: <FileSpreadsheet className="h-5 w-5 text-teal-600" />,
       cta: currentUser ? 'Open Studio' : 'Sign In for Studio',
       accent: 'from-teal-500/10 to-emerald-500/5',
@@ -178,7 +236,12 @@ export const CoverPage: React.FC = () => {
       layer: 'tailor' as const,
       badge: 'Layer 02',
       title: 'JD Matcher & Gap Advisor',
-      desc: 'Paste job descriptions to get 5-axis ATS scores, missing keyword chips, section hints & grounded bullet rewrites.',
+      desc: 'Customize any resume specifically for a target Job Description.',
+      bullets: [
+        'Paste any JD to view a 5-axis ATS readiness breakdown & missing keywords',
+        'One-click insertion of relevant skills & section visibility hints',
+        'Side-by-side bullet rewrite proposals you can review & accept individually',
+      ],
       icon: <Target className="h-5 w-5 text-sky-600" />,
       cta: currentUser ? 'Match a JD' : 'Sign In to Match JD',
       accent: 'from-sky-500/10 to-cyan-500/5',
@@ -187,7 +250,12 @@ export const CoverPage: React.FC = () => {
       layer: 'jobs' as const,
       badge: 'Layer 03',
       title: 'India & Global Job Discovery',
-      desc: 'Filter live full-time, contract, freelance & government jobs by region, city, experience level & posting date inside folioAI.',
+      desc: 'Discover and track relevant job openings without leaving folioAI.',
+      bullets: [
+        'Filter by India, Remote & International locations, category & experience',
+        'Browse full-time, contract, freelance & government job postings with dates',
+        'Save promising roles & track progress (Saved, Applied, Interviewing)',
+      ],
       icon: <Radar className="h-5 w-5 text-emerald-600" />,
       cta: currentUser ? 'Explore Jobs' : 'Sign In for Jobs',
       accent: 'from-emerald-500/10 to-teal-500/5',
@@ -196,7 +264,12 @@ export const CoverPage: React.FC = () => {
       layer: 'guide' as const,
       badge: 'Layer 04',
       title: 'Personalized Career Guide',
-      desc: 'Share your skills, goals & experience to receive tailored role roadmaps and matching live openings with posting dates.',
+      desc: 'Plan your next move based on where you are and where you want to go.',
+      bullets: [
+        'Enter your current skills, years of experience, and long-term career goals',
+        'Receive matching role recommendations, priority skills to learn & next steps',
+        'Automatically surfaces matching open positions with description & post date',
+      ],
       icon: <Compass className="h-5 w-5 text-amber-600" />,
       cta: currentUser ? 'Open Career Guide' : 'Sign In for Guide',
       accent: 'from-amber-500/10 to-orange-500/5',
@@ -275,7 +348,7 @@ export const CoverPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Studio-Like Live Interactive Showcase: Left = Live Rendered Resume Sheet, Right = Studio Form Fields Filling Live */}
+        {/* Studio-Like Live Interactive Showcase: LEFT = Studio Editor Fields Filling Live, RIGHT = Live Rendered Resume Output */}
         <div className="relative mt-10">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200/80 bg-white/55 px-4 py-2 backdrop-blur-md">
             <div className="flex flex-wrap items-center gap-1.5">
@@ -327,109 +400,8 @@ export const CoverPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-[1.06fr_auto_0.94fr]">
-            {/* Left: Live Rendered Resume Document (changes reflected live here) */}
-            <div className="relative rounded-2xl border border-slate-200/80 bg-white/45 p-4 backdrop-blur-md">
-              <div className="mb-2 flex items-center justify-between text-[11px] font-semibold text-slate-500">
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                  Live Resume Output (Updated in Real Time)
-                </span>
-                <span className="font-mono-tech text-[10px] uppercase">{activePreset.label}</span>
-              </div>
-
-              <div
-                key={activePreset.theme}
-                className={`animate-modal-enter rounded-xl bg-white p-5 text-slate-900 shadow-md transition-all duration-500 ${activePreset.fontClass} ${
-                  activePreset.bordered ? 'border-2 border-slate-900' : 'border border-slate-200'
-                }`}
-              >
-                <div className="border-b-2 pb-2.5 transition-colors duration-500" style={{ borderColor: activePreset.accent }}>
-                  <div className="flex items-baseline justify-between gap-2">
-                    <h3 className="text-lg font-extrabold transition-colors duration-300" style={{ color: activePreset.accent }}>
-                      {typedName || 'Your Name'}
-                    </h3>
-                    <span className="font-mono-tech text-[10px] font-semibold uppercase text-slate-400">
-                      {activePreset.label}
-                    </span>
-                  </div>
-                  <div className="min-h-[16px] text-xs font-semibold text-slate-700">
-                    {typedRole || <span className="text-slate-300">Target Role...</span>}
-                  </div>
-                  <div className="mt-1 min-h-[14px] text-[10px] text-slate-500">
-                    {typedCity || <span className="text-slate-300">Location...</span>}
-                  </div>
-                </div>
-
-                <div className={`mt-3 gap-4 ${activePreset.twoColumn ? 'grid grid-cols-[1.4fr_1fr]' : 'space-y-3'}`}>
-                  <div className="space-y-2">
-                    <div
-                      className="border-b text-[10px] font-bold uppercase tracking-wider"
-                      style={{ color: activePreset.accent, borderColor: `${activePreset.accent}44` }}
-                    >
-                      Experience
-                    </div>
-                    <div className="text-[11px]">
-                      <div className="flex justify-between font-bold text-slate-900">
-                        <span>{typedRole || activePreset.sampleRole}</span>
-                        <span className="font-normal text-slate-500">Present</span>
-                      </div>
-                      <div className="text-[10px] text-slate-600">{activePreset.sampleCompany}</div>
-                      <p className="mt-0.5 min-h-[28px] text-[10px] text-slate-600">
-                        {typedBullet ? `• ${typedBullet}` : '• Writing quantified achievement...'}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className={activePreset.twoColumn ? 'border-l border-slate-200 pl-3 space-y-2.5' : 'space-y-2.5'}>
-                    <div>
-                      <div
-                        className="border-b text-[10px] font-bold uppercase tracking-wider"
-                        style={{ color: activePreset.accent, borderColor: `${activePreset.accent}44` }}
-                      >
-                        Education
-                      </div>
-                      <div className="mt-1 text-[10px] text-slate-700">
-                        <strong>{activePreset.sampleSchool}</strong>
-                      </div>
-                    </div>
-
-                    <div>
-                      <div
-                        className="border-b text-[10px] font-bold uppercase tracking-wider"
-                        style={{ color: activePreset.accent, borderColor: `${activePreset.accent}44` }}
-                      >
-                        Skills
-                      </div>
-                      <div className="mt-1 flex flex-wrap gap-1">
-                        {activePreset.sampleSkills.slice(0, Math.max(1, visibleSkillsCount)).map((skill) => (
-                          <span
-                            key={skill}
-                            className="rounded px-1.5 py-0.5 text-[9px] font-semibold"
-                            style={{
-                              backgroundColor: `${activePreset.accent}18`,
-                              color: activePreset.accent,
-                            }}
-                          >
-                            {skill}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Center Connector */}
-            <div className="flex items-center justify-center">
-              <div className="animate-float-slow flex items-center gap-1.5 rounded-full border border-teal-200 bg-teal-50 px-3 py-1.5 text-[11px] font-bold text-teal-800 shadow-xs">
-                <ArrowLeft className="h-3.5 w-3.5" />
-                <span>updates left</span>
-              </div>
-            </div>
-
-            {/* Right: Studio-Like Form Fields Filling Progressively */}
+          <div className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-[0.94fr_auto_1.06fr]">
+            {/* Left: Studio-Like Form Fields Filling Progressively */}
             <div className="flex flex-col justify-between rounded-2xl border border-slate-200/85 bg-white/75 p-4 shadow-sm backdrop-blur-md">
               <div>
                 <div className="mb-3 flex items-center justify-between border-b border-slate-200/80 pb-2">
@@ -539,6 +511,107 @@ export const CoverPage: React.FC = () => {
                 <span className="font-semibold text-teal-700">Auto-Fits 1 Page</span>
               </div>
             </div>
+
+            {/* Center Connector */}
+            <div className="flex items-center justify-center">
+              <div className="animate-float-slow flex items-center gap-1.5 rounded-full border border-teal-200 bg-teal-50 px-3 py-1.5 text-[11px] font-bold text-teal-800 shadow-xs">
+                <span>renders</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </div>
+            </div>
+
+            {/* Right: Live Rendered Resume Output (Updated in Real Time) */}
+            <div className="relative rounded-2xl border border-slate-200/80 bg-white/45 p-4 backdrop-blur-md">
+              <div className="mb-2 flex items-center justify-between text-[11px] font-semibold text-slate-500">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                  Live Resume Output (Updated in Real Time)
+                </span>
+                <span className="font-mono-tech text-[10px] uppercase">{activePreset.label}</span>
+              </div>
+
+              <div
+                key={activePreset.theme}
+                className={`animate-modal-enter rounded-xl bg-white p-5 text-slate-900 shadow-md transition-all duration-500 ${activePreset.fontClass} ${
+                  activePreset.bordered ? 'border-2 border-slate-900' : 'border border-slate-200'
+                }`}
+              >
+                <div className="border-b-2 pb-2.5 transition-colors duration-500" style={{ borderColor: activePreset.accent }}>
+                  <div className="flex items-baseline justify-between gap-2">
+                    <h3 className="text-lg font-extrabold transition-colors duration-300" style={{ color: activePreset.accent }}>
+                      {typedName || 'Your Name'}
+                    </h3>
+                    <span className="font-mono-tech text-[10px] font-semibold uppercase text-slate-400">
+                      {activePreset.label}
+                    </span>
+                  </div>
+                  <div className="min-h-[16px] text-xs font-semibold text-slate-700">
+                    {typedRole || <span className="text-slate-300">Target Role...</span>}
+                  </div>
+                  <div className="mt-1 min-h-[14px] text-[10px] text-slate-500">
+                    {typedCity || <span className="text-slate-300">Location...</span>}
+                  </div>
+                </div>
+
+                <div className={`mt-3 gap-4 ${activePreset.twoColumn ? 'grid grid-cols-[1.4fr_1fr]' : 'space-y-3'}`}>
+                  <div className="space-y-2">
+                    <div
+                      className="border-b text-[10px] font-bold uppercase tracking-wider"
+                      style={{ color: activePreset.accent, borderColor: `${activePreset.accent}44` }}
+                    >
+                      Experience
+                    </div>
+                    <div className="text-[11px]">
+                      <div className="flex justify-between font-bold text-slate-900">
+                        <span>{typedRole || activePreset.sampleRole}</span>
+                        <span className="font-normal text-slate-500">Present</span>
+                      </div>
+                      <div className="text-[10px] text-slate-600">{activePreset.sampleCompany}</div>
+                      <p className="mt-0.5 min-h-[28px] text-[10px] text-slate-600">
+                        {typedBullet ? `• ${typedBullet}` : '• Writing quantified achievement...'}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className={activePreset.twoColumn ? 'border-l border-slate-200 pl-3 space-y-2.5' : 'space-y-2.5'}>
+                    <div>
+                      <div
+                        className="border-b text-[10px] font-bold uppercase tracking-wider"
+                        style={{ color: activePreset.accent, borderColor: `${activePreset.accent}44` }}
+                      >
+                        Education
+                      </div>
+                      <div className="mt-1 text-[10px] text-slate-700">
+                        <strong>{activePreset.sampleSchool}</strong>
+                      </div>
+                    </div>
+
+                    <div>
+                      <div
+                        className="border-b text-[10px] font-bold uppercase tracking-wider"
+                        style={{ color: activePreset.accent, borderColor: `${activePreset.accent}44` }}
+                      >
+                        Skills
+                      </div>
+                      <div className="mt-1 flex flex-wrap gap-1">
+                        {activePreset.sampleSkills.slice(0, Math.max(1, visibleSkillsCount)).map((skill) => (
+                          <span
+                            key={skill}
+                            className="rounded px-1.5 py-0.5 text-[9px] font-semibold"
+                            style={{
+                              backgroundColor: `${activePreset.accent}18`,
+                              color: activePreset.accent,
+                            }}
+                          >
+                            {skill}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
 
           <div className="mt-4 flex flex-wrap justify-center gap-x-6 gap-y-2 text-xs font-medium text-slate-500">
@@ -556,6 +629,301 @@ export const CoverPage: React.FC = () => {
             </span>
           </div>
         </div>
+      </section>
+
+      {/* Interactive Detailed Walkthroughs: How Every Tool Inside folioAI Works */}
+      <section className="studio-card overflow-hidden p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 pb-4">
+          <div>
+            <h2 className="text-lg font-extrabold text-slate-900">See How Everything Works Inside folioAI</h2>
+            <p className="mt-0.5 text-xs text-slate-500">
+              Try interactive previews of every tool you unlock after signing in—from JD tailoring to job tracking and career mapping.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap gap-1.5 rounded-xl border border-slate-200/80 bg-white/65 p-1 backdrop-blur-xs">
+            {[
+              { id: 'tailor' as const, label: 'JD Tailor & ATS', icon: <Target className="h-3.5 w-3.5 text-sky-600" /> },
+              { id: 'jobs' as const, label: 'India & Global Jobs', icon: <Radar className="h-3.5 w-3.5 text-emerald-600" /> },
+              { id: 'guide' as const, label: 'Career Guide', icon: <Compass className="h-3.5 w-3.5 text-amber-600" /> },
+              { id: 'account' as const, label: 'Saved CVs & Tracker', icon: <BookmarkCheck className="h-3.5 w-3.5 text-teal-700" /> },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveWorkflow(tab.id)}
+                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all ${
+                  activeWorkflow === tab.id
+                    ? 'bg-teal-700 text-white shadow-xs'
+                    : 'text-slate-600 hover:bg-white hover:text-slate-900'
+                }`}
+              >
+                {tab.icon}
+                <span>{tab.label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Interactive Walkthrough Panel */}
+        {activeWorkflow === 'tailor' && (
+          <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-[0.95fr_auto_1.05fr]">
+            <div className="rounded-2xl border border-slate-200/80 bg-white/70 p-4">
+              <div className="mb-2 flex items-center justify-between">
+                <span className="text-xs font-bold text-slate-900">Step 1: Paste Target Job Description</span>
+                <span className="rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-bold text-sky-700">Target Role</span>
+              </div>
+              <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-3 text-xs leading-relaxed text-slate-700">
+                <div className="font-bold text-slate-900">Platform Reliability Engineer — Cloud Ops</div>
+                <p className="mt-1 text-[11px] text-slate-600">
+                  Seeking an engineer with experience automating{' '}
+                  <mark className="rounded bg-amber-100 px-1 text-amber-900">Kubernetes</mark> deployments, maintaining{' '}
+                  <mark className="rounded bg-amber-100 px-1 text-amber-900">99.95% SLA</mark> uptime, and building{' '}
+                  <mark className="rounded bg-amber-100 px-1 text-amber-900">CI/CD</mark> observability pipelines.
+                </p>
+              </div>
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                <div className="text-[11px] text-slate-500">
+                  Click below to preview instant resume tailoring:
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setTailorApplied((v) => !v)}
+                  className="studio-btn bg-gradient-to-r from-[#0f766e] to-[#0369a1] px-3.5 py-1.5 text-xs text-white"
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  {tailorApplied ? 'Reset Sample Diff' : 'Apply Tailored Upgrade'}
+                </button>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-center">
+              <div className="flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-3 py-1.5 text-[11px] font-bold text-sky-800">
+                <span>analyzes</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-slate-200/80 bg-white/75 p-4">
+              <div className="mb-3 flex items-center justify-between">
+                <span className="text-xs font-bold text-slate-900">Step 2: ATS Score &amp; Bullet Diff Output</span>
+                <span
+                  className={`rounded-full px-2.5 py-0.5 font-mono-tech text-xs font-extrabold transition-colors ${
+                    tailorApplied ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
+                  }`}
+                >
+                  ATS Match: {tailorApplied ? '93%' : '64%'}
+                </span>
+              </div>
+
+              <div className="space-y-2.5">
+                <div className="rounded-xl border border-slate-200 bg-white p-3 text-[11px]">
+                  <div className="font-bold text-slate-500">Experience Bullet Comparison</div>
+                  <div className="mt-1.5 rounded bg-rose-50/70 px-2 py-1 text-slate-600 line-through">
+                    • Managed cloud servers and helped release product updates weekly.
+                  </div>
+                  <div
+                    className={`mt-1.5 rounded px-2 py-1.5 font-medium transition-all ${
+                      tailorApplied
+                        ? 'border border-emerald-200 bg-emerald-50 text-emerald-950'
+                        : 'border border-teal-200 bg-teal-50/70 text-teal-900'
+                    }`}
+                  >
+                    • Automated Kubernetes &amp; CI/CD deployment workflows sustaining 99.95% SLA uptime across production clusters.
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                  <span className="text-slate-600">
+                    Missing Keywords Detected: <strong>Kubernetes</strong>, <strong>CI/CD</strong>, <strong>SLA</strong>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => openProtectedLayer('tailor')}
+                    className="font-bold text-teal-700 hover:underline"
+                  >
+                    {currentUser ? 'Open JD Tailor →' : 'Sign In to Tailor Your CV →'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {activeWorkflow === 'jobs' && (
+          <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-[0.88fr_1.12fr]">
+            <div className="space-y-3 rounded-2xl border border-slate-200/80 bg-white/70 p-4">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
+                <Filter className="h-3.5 w-3.5 text-emerald-600" />
+                Live Filter Controls (India, Remote &amp; International)
+              </div>
+              <p className="text-[11px] leading-relaxed text-slate-600">
+                Search across full-time, contract, freelance, and government openings directly inside folioAI without external popups—complete with posting date, location, and CV match score.
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {(['All', 'India', 'Global / Remote', 'Government'] as const).map((region) => (
+                  <button
+                    key={region}
+                    type="button"
+                    onClick={() => setDemoRegion(region)}
+                    className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-all ${
+                      demoRegion === region
+                        ? 'border-teal-600 bg-teal-700 text-white'
+                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                    }`}
+                  >
+                    {region}
+                  </button>
+                ))}
+              </div>
+              <div className="pt-1">
+                <button
+                  type="button"
+                  onClick={() => openProtectedLayer('jobs')}
+                  className="text-xs font-bold text-teal-700 hover:underline"
+                >
+                  {currentUser ? 'Search Live Job Board →' : 'Sign In to Search & Save Jobs →'}
+                </button>
+              </div>
+            </div>
+
+            <div className="space-y-2.5">
+              {filteredDemoJobs.map((job) => {
+                const isSaved = savedDemoIds.includes(job.id);
+                return (
+                  <div
+                    key={job.id}
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white/80 p-3.5"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-xs font-bold text-slate-900">{job.title}</span>
+                        <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                          {job.match}% Match
+                        </span>
+                      </div>
+                      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-600">
+                        <span>{job.company}</span>
+                        <span className="inline-flex items-center gap-1">
+                          <MapPin className="h-3 w-3 text-teal-600" /> {job.location}
+                        </span>
+                        <span className="inline-flex items-center gap-1">
+                          <Calendar className="h-3 w-3 text-slate-400" /> Posted {job.posted}
+                        </span>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSavedDemoIds((prev) =>
+                          prev.includes(job.id) ? prev.filter((x) => x !== job.id) : [...prev, job.id]
+                        )
+                      }
+                      className={`studio-btn px-3 py-1.5 text-[11px] ${
+                        isSaved
+                          ? 'border border-emerald-200 bg-emerald-50 text-emerald-800'
+                          : 'border border-slate-200 bg-white text-slate-700'
+                      }`}
+                    >
+                      <BookmarkCheck className="h-3.5 w-3.5" />
+                      {isSaved ? 'Saved to List' : 'Save Job'}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {activeWorkflow === 'guide' && (
+          <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-[0.9fr_auto_1.1fr]">
+            <div className="rounded-2xl border border-slate-200/80 bg-white/70 p-4 text-xs">
+              <div className="mb-2 font-bold text-slate-900">Your Input to Career Guide</div>
+              <div className="space-y-2 text-[11px]">
+                <div className="rounded-xl border border-slate-200 bg-white p-2.5">
+                  <span className="font-bold uppercase text-slate-500">Skills:</span>{' '}
+                  <span className="text-slate-800">Python, SQL, Power BI, Data Modeling</span>
+                </div>
+                <div className="rounded-xl border border-slate-200 bg-white p-2.5">
+                  <span className="font-bold uppercase text-slate-500">Experience &amp; Region:</span>{' '}
+                  <span className="text-slate-800">2 Years • India &amp; Remote Global</span>
+                </div>
+                <div className="rounded-xl border border-slate-200 bg-white p-2.5">
+                  <span className="font-bold uppercase text-slate-500">Goal:</span>{' '}
+                  <span className="text-slate-800">Transition into Product &amp; Business Analytics</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-center">
+              <div className="flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-[11px] font-bold text-amber-800">
+                <span>recommends</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-slate-200/80 bg-white/75 p-4 text-xs">
+              <div className="mb-2 flex items-center justify-between">
+                <span className="flex items-center gap-1.5 font-bold text-slate-900">
+                  <TrendingUp className="h-4 w-4 text-amber-600" /> Personalized Roadmap &amp; Live Openings
+                </span>
+                <button
+                  type="button"
+                  onClick={() => openProtectedLayer('guide')}
+                  className="text-[11px] font-bold text-teal-700 hover:underline"
+                >
+                  {currentUser ? 'Run Career Guide →' : 'Sign In for Guide →'}
+                </button>
+              </div>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <div className="rounded-xl border border-slate-200 bg-white p-3">
+                  <div className="font-bold text-slate-900">Product Data Analyst</div>
+                  <div className="mt-0.5 text-[10px] text-emerald-700">91% Skill Fit • High Demand</div>
+                  <p className="mt-1 text-[10px] text-slate-600">
+                    Learn funnel experimentation (A/B testing) to bridge the final 9% gap.
+                  </p>
+                </div>
+                <div className="rounded-xl border border-slate-200 bg-white p-3">
+                  <div className="font-bold text-slate-900">BI &amp; Revenue Operations Lead</div>
+                  <div className="mt-0.5 text-[10px] text-sky-700">86% Skill Fit • 14 Open Roles</div>
+                  <p className="mt-1 text-[10px] text-slate-600">
+                    Pairs directly with matching openings sorted by posting date &amp; location.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {activeWorkflow === 'account' && (
+          <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-3">
+            <div className="rounded-2xl border border-slate-200/80 bg-white/75 p-4">
+              <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
+                <ShieldCheck className="h-4 w-4 text-teal-700" /> Verified Email Account
+              </div>
+              <p className="mt-1.5 text-[11px] leading-relaxed text-slate-600">
+                Sign up with email verification so every saved resume version, tailored draft, and job bookmark stays tied to your personal workspace.
+              </p>
+            </div>
+            <div className="rounded-2xl border border-slate-200/80 bg-white/75 p-4">
+              <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
+                <FileSpreadsheet className="h-4 w-4 text-sky-600" /> Multiple Tailored CV Versions
+              </div>
+              <p className="mt-1.5 text-[11px] leading-relaxed text-slate-600">
+                Keep separate CVs for different roles (for example Software, Analytics, or Government applications), reload any version in 1 click, or restore backups.
+              </p>
+            </div>
+            <div className="rounded-2xl border border-slate-200/80 bg-white/75 p-4">
+              <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
+                <Globe2 className="h-4 w-4 text-emerald-600" /> Application Status Pipeline
+              </div>
+              <p className="mt-1.5 text-[11px] leading-relaxed text-slate-600">
+                Track every saved opportunity from <strong>Saved</strong> to <strong>Applied</strong>, <strong>Interviewing</strong>, or <strong>Offer</strong>, plus export your workspace anytime.
+              </p>
+            </div>
+          </div>
+        )}
       </section>
 
       {/* Quick-Start Career Track Presets */}
@@ -610,14 +978,14 @@ export const CoverPage: React.FC = () => {
         </div>
       </section>
 
-      {/* 4-Layer Platform Capabilities Showcase */}
+      {/* 4-Layer Detailed Capabilities Breakdown */}
       <section className="space-y-3">
         <div>
-          <h2 className="text-base font-bold text-slate-900">Everything Included Inside folioAI</h2>
+          <h2 className="text-base font-bold text-slate-900">Complete Feature Breakdown</h2>
           <p className="text-xs text-slate-500">
             {currentUser
               ? 'Launch any workspace tool below—all CVs, saved jobs, and career roadmaps stay synced to your account.'
-              : 'Explore all platform features below and sign in to unlock Studio, JD Tailor, Job Search, Saved Jobs, and Career Guide.'}
+              : 'Review everything you can do after signing in to your folioAI account.'}
           </p>
         </div>
 
@@ -640,7 +1008,15 @@ export const CoverPage: React.FC = () => {
                   </span>
                 </div>
                 <h3 className="mt-4 text-sm font-bold text-slate-900">{card.title}</h3>
-                <p className="mt-1.5 text-xs leading-relaxed text-slate-600">{card.desc}</p>
+                <p className="mt-1 text-xs leading-relaxed text-slate-600">{card.desc}</p>
+                <ul className="mt-3 space-y-1.5 text-[11px] leading-snug text-slate-600">
+                  {card.bullets.map((pt) => (
+                    <li key={pt} className="flex items-start gap-1.5">
+                      <CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-teal-600" />
+                      <span>{pt}</span>
+                    </li>
+                  ))}
+                </ul>
               </div>
 
               <MagneticButton
