@@ -2,10 +2,8 @@ import React, { useMemo } from 'react';
 import {
   Briefcase,
   Compass,
-  Cpu,
   FileSpreadsheet,
   Home,
-  KeyRound,
   LogIn,
   Moon,
   Radar,
@@ -14,7 +12,6 @@ import {
   Target,
   UserCheck,
 } from 'lucide-react';
-import { AIVaultLayer } from './components/AIVaultLayer';
 import { BuilderLayer } from './components/BuilderLayer';
 import { CareerGuideLayer } from './components/CareerGuideLayer';
 import { CoverPage } from './components/CoverPage';
@@ -33,26 +30,31 @@ export const App: React.FC = () => {
     toggleTheme,
     resume,
     jobDescription,
-    aiSlots,
     applications,
     currentUser,
   } = useAppStore();
 
   const ats = useMemo(() => computeAtsAnalysis(resume, jobDescription), [resume, jobDescription]);
 
-  const now = Date.now();
-  const readyAiCount = aiSlots.filter(
-    (s) => s.enabled && (s.provider === 'ollama' || s.apiKey.trim().length > 0) && s.cooldownUntil <= now
-  ).length;
+  const workspaceLayers: Array<{ id: AppLayer; title: string; subtitle?: string; icon: React.ReactNode }> = currentUser
+    ? [
+        { id: 'home', title: 'Home', icon: <Home className="h-4 w-4" /> },
+        { id: 'builder', title: 'Studio', subtitle: '8 Themes', icon: <FileSpreadsheet className="h-4 w-4" /> },
+        { id: 'tailor', title: 'JD Tailor', subtitle: `${ats.overallScore}%`, icon: <Target className="h-4 w-4" /> },
+        { id: 'jobs', title: 'Jobs', subtitle: 'IN + Global', icon: <Radar className="h-4 w-4" /> },
+        { id: 'guide', title: 'Career Guide', icon: <Compass className="h-4 w-4" /> },
+      ]
+    : [{ id: 'home', title: 'Home', icon: <Home className="h-4 w-4" /> }];
 
-  const layers: Array<{ id: AppLayer; title: string; subtitle?: string; icon: React.ReactNode }> = [
-    { id: 'home', title: 'Home', icon: <Home className="h-4 w-4" /> },
-    { id: 'builder', title: 'Studio', subtitle: '8 Themes', icon: <FileSpreadsheet className="h-4 w-4" /> },
-    { id: 'tailor', title: 'JD Tailor', subtitle: `${ats.overallScore}%`, icon: <Target className="h-4 w-4" /> },
-    { id: 'jobs', title: 'Jobs', subtitle: 'IN + Global', icon: <Radar className="h-4 w-4" /> },
-    { id: 'guide', title: 'Career Guide', icon: <Compass className="h-4 w-4" /> },
-    { id: 'ai-vault', title: 'AI Vault', subtitle: `${readyAiCount}`, icon: <KeyRound className="h-4 w-4" /> },
-  ];
+  const renderBody = () => {
+    if (activeLayer === 'home') return <CoverPage />;
+    if (activeLayer === 'auth' || !currentUser) return <LoginPage />;
+    if (activeLayer === 'builder') return <BuilderLayer />;
+    if (activeLayer === 'tailor') return <TailorLayer />;
+    if (activeLayer === 'jobs') return <JobRadarLayer />;
+    if (activeLayer === 'guide') return <CareerGuideLayer />;
+    return <CoverPage />;
+  };
 
   return (
     <div data-theme={theme} className="themed-ui min-h-screen transition-colors duration-300">
@@ -82,16 +84,16 @@ export const App: React.FC = () => {
             </div>
           </button>
 
-          {/* Segmented Glass Layer Navigation */}
+          {/* Segmented Glass Navigation — Workspace tabs appear after login */}
           <nav className="flex flex-wrap items-center gap-1 rounded-xl border border-white/60 bg-white/45 p-1 backdrop-blur-md">
-            {layers.map((layer) => {
+            {workspaceLayers.map((layer) => {
               const active = activeLayer === layer.id;
               return (
                 <button
                   key={layer.id}
                   type="button"
                   onClick={() => setActiveLayer(layer.id)}
-                  className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all duration-200 active:scale-[0.97] ${
+                  className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all duration-200 active:scale-[0.97] ${
                     active
                       ? 'bg-white text-teal-800 shadow-sm ring-1 ring-teal-500/20'
                       : 'text-slate-600 hover:bg-white/60 hover:text-slate-900'
@@ -113,8 +115,18 @@ export const App: React.FC = () => {
             })}
           </nav>
 
-          {/* Status Pills + Dark/Light Theme Toggle + Login Button */}
+          {/* Saved Jobs Pill (post-login only) + Theme Toggle + Sign In / Account */}
           <div className="flex items-center gap-2">
+            {currentUser && (
+              <button
+                type="button"
+                onClick={() => setActiveLayer('jobs')}
+                className="studio-btn hidden rounded-full border border-slate-200 bg-white px-3 py-1 text-xs text-slate-700 hover:bg-slate-50 lg:inline-flex"
+              >
+                <Briefcase className="h-3.5 w-3.5 text-teal-600" /> {applications.length} Saved
+              </button>
+            )}
+
             <button
               type="button"
               onClick={toggleTheme}
@@ -122,28 +134,9 @@ export const App: React.FC = () => {
               className="studio-btn border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 hover:bg-slate-50"
             >
               {theme === 'light' ? <Moon className="h-3.5 w-3.5 text-teal-700" /> : <Sun className="h-3.5 w-3.5 text-amber-400" />}
-              <span className="hidden xl:inline">{theme === 'light' ? 'Dark' : 'Light'}</span>
+              <span className="hidden sm:inline">{theme === 'light' ? 'Dark' : 'Light'}</span>
             </button>
 
-            <button
-              type="button"
-              onClick={() => setActiveLayer('jobs')}
-              className="studio-btn hidden rounded-full border border-slate-200 bg-white px-3 py-1 text-xs text-slate-700 hover:bg-slate-50 xl:inline-flex"
-            >
-              <Briefcase className="h-3.5 w-3.5 text-teal-600" /> {applications.length} Saved
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveLayer('ai-vault')}
-              className={`studio-btn hidden rounded-full px-3 py-1 text-xs xl:inline-flex ${
-                readyAiCount > 0
-                  ? 'bg-emerald-500/15 text-emerald-700 ring-1 ring-emerald-500/30'
-                  : 'bg-slate-100 text-slate-600'
-              }`}
-            >
-              <Cpu className="h-3.5 w-3.5" />
-              {readyAiCount > 0 ? `${readyAiCount} AI Ready` : 'Offline Rules'}
-            </button>
             <button
               type="button"
               onClick={() => setActiveLayer('auth')}
@@ -173,15 +166,9 @@ export const App: React.FC = () => {
 
       {/* Main Workspace */}
       <main className="mx-auto max-w-[1480px] p-4 sm:p-5 print:max-w-none print:p-0">
-        {activeLayer === 'home' && <CoverPage />}
-        {activeLayer === 'builder' && <BuilderLayer />}
-        {activeLayer === 'tailor' && <TailorLayer />}
-        {activeLayer === 'jobs' && <JobRadarLayer />}
-        {activeLayer === 'guide' && <CareerGuideLayer />}
-        {activeLayer === 'ai-vault' && <AIVaultLayer />}
-        {activeLayer === 'auth' && <LoginPage />}
+        {renderBody()}
 
-        {activeLayer !== 'builder' && (
+        {currentUser && activeLayer !== 'builder' && (
           <div className="hidden print:block">
             <ResumePreviewSheet resume={resume} />
           </div>

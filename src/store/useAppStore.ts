@@ -1,12 +1,12 @@
 import { create } from 'zustand';
 import { produce } from 'immer';
-import { DEFAULT_SLOTS } from '../lib/aiRouter';
+import { getBackgroundAISlots } from '../lib/aiConfig';
 import { EMPTY_RESUME, RESUME_PRESETS } from '../data/presets';
 import type { AIProviderSlot, AITelemetryEntry } from '../types/ai';
 import type { JobApiKeys, JobCategory, JobListing, JobSourceId, TrackedApplication } from '../types/jobs';
 import type { ResumeData, ResumeSuggestion, SectionKey } from '../types/resume';
 
-export type AppLayer = 'home' | 'builder' | 'tailor' | 'jobs' | 'guide' | 'ai-vault' | 'auth';
+export type AppLayer = 'home' | 'builder' | 'tailor' | 'jobs' | 'guide' | 'auth';
 export type AppTheme = 'light' | 'dark';
 
 export interface UserAccount {
@@ -27,17 +27,15 @@ export interface SavedResumeEntry {
 
 interface StoredUserRecord extends UserAccount {
   passwordHash: string;
-  savedResumes: SavedResumeEntry[];
+  savedResumes?: SavedResumeEntry[];
   activeResume?: ResumeData;
   applications?: TrackedApplication[];
-  aiSlots?: AIProviderSlot[];
   jobApiKeys?: JobApiKeys;
   jobDescription?: string;
 }
 
 const STORAGE_KEYS = {
   resume: 'folioai_resume_v2',
-  aiSlots: 'forge_cv_ai_slots_v1',
   jobKeys: 'forge_cv_job_keys_v1',
   applications: 'forge_cv_applications_v1',
   jdText: 'forge_cv_jd_text_v1',
@@ -142,13 +140,9 @@ interface AppState {
   updateApplicationStatus: (id: string, status: TrackedApplication['status']) => void;
   removeApplication: (id: string) => void;
 
-  // Layer 4: Multi-AI Free-Tier Failover Vault
+  // Background-only Multi-AI Failover Pool (not user-editable)
   aiSlots: AIProviderSlot[];
   updateAISlot: (id: string, patch: Partial<AIProviderSlot>) => void;
-  addAISlot: (slot: Omit<AIProviderSlot, 'id' | 'priority' | 'cooldownUntil' | 'successCount' | 'failCount'>) => void;
-  removeAISlot: (id: string) => void;
-  moveAISlotPriority: (id: string, dir: -1 | 1) => void;
-  resetAllCooldowns: () => void;
   telemetry: AITelemetryEntry[];
   pushTelemetry: (entries: AITelemetryEntry[]) => void;
 
@@ -428,66 +422,19 @@ export const useAppStore = create<AppState>((set, get) => ({
       return { applications: next };
     }),
 
-  aiSlots: safeLoad<AIProviderSlot[]>(STORAGE_KEYS.aiSlots, DEFAULT_SLOTS),
+  aiSlots: (() => {
+    try {
+      localStorage.removeItem('forge_cv_ai_slots_v1');
+    } catch {
+      // ignore
+    }
+    return getBackgroundAISlots();
+  })(),
 
   updateAISlot: (id, patch) =>
-    set((state) => {
-      const next = state.aiSlots.map((s) => (s.id === id ? { ...s, ...patch } : s));
-      safeSave(STORAGE_KEYS.aiSlots, next);
-      return { aiSlots: next };
-    }),
-
-  addAISlot: (slot) =>
-    set((state) => {
-      const maxPrio = state.aiSlots.reduce((m, s) => Math.max(m, s.priority), 0);
-      const next: AIProviderSlot[] = [
-        ...state.aiSlots,
-        {
-          ...slot,
-          id: `slot-${Date.now()}`,
-          priority: maxPrio + 1,
-          cooldownUntil: 0,
-          successCount: 0,
-          failCount: 0,
-        },
-      ];
-      safeSave(STORAGE_KEYS.aiSlots, next);
-      return { aiSlots: next };
-    }),
-
-  removeAISlot: (id) =>
-    set((state) => {
-      const next = state.aiSlots
-        .filter((s) => s.id !== id)
-        .map((s, idx) => ({ ...s, priority: idx + 1 }));
-      safeSave(STORAGE_KEYS.aiSlots, next);
-      return { aiSlots: next };
-    }),
-
-  moveAISlotPriority: (id, dir) =>
-    set((state) => {
-      const ordered = [...state.aiSlots].sort((a, b) => a.priority - b.priority);
-      const idx = ordered.findIndex((s) => s.id === id);
-      const target = idx + dir;
-      if (idx < 0 || target < 0 || target >= ordered.length) return state;
-      const [moved] = ordered.splice(idx, 1);
-      ordered.splice(target, 0, moved);
-      const next = ordered.map((s, i) => ({ ...s, priority: i + 1 }));
-      safeSave(STORAGE_KEYS.aiSlots, next);
-      return { aiSlots: next };
-    }),
-
-  resetAllCooldowns: () =>
-    set((state) => {
-      const next = state.aiSlots.map((s) => ({
-        ...s,
-        cooldownUntil: 0,
-        lastError: undefined,
-        lastErrorKind: undefined,
-      }));
-      safeSave(STORAGE_KEYS.aiSlots, next);
-      return { aiSlots: next };
-    }),
+    set((state) => ({
+      aiSlots: state.aiSlots.map((s) => (s.id === id ? { ...s, ...patch } : s)),
+    })),
 
   telemetry: [],
   pushTelemetry: (entries) =>
@@ -540,7 +487,6 @@ export const useAppStore = create<AppState>((set, get) => ({
       savedResumes: state.savedResumes,
       activeResume: state.resume,
       applications: state.applications,
-      aiSlots: state.aiSlots,
       jobApiKeys: state.jobApiKeys,
       jobDescription: state.jobDescription,
     };
@@ -570,7 +516,6 @@ export const useAppStore = create<AppState>((set, get) => ({
 
     safeSave(STORAGE_KEYS.resume, nextResume);
     if (found.applications) safeSave(STORAGE_KEYS.applications, found.applications);
-    if (found.aiSlots) safeSave(STORAGE_KEYS.aiSlots, found.aiSlots);
     if (found.jobApiKeys) safeSave(STORAGE_KEYS.jobKeys, found.jobApiKeys);
     if (found.jobDescription) safeSave(STORAGE_KEYS.jdText, found.jobDescription);
 
@@ -579,7 +524,6 @@ export const useAppStore = create<AppState>((set, get) => ({
       savedResumes: found.savedResumes ?? [],
       resume: nextResume,
       applications: found.applications ?? get().applications,
-      aiSlots: found.aiSlots ?? get().aiSlots,
       jobApiKeys: found.jobApiKeys ?? get().jobApiKeys,
       jobDescription: found.jobDescription ?? get().jobDescription,
     });
@@ -597,7 +541,6 @@ export const useAppStore = create<AppState>((set, get) => ({
           savedResumes: state.savedResumes,
           activeResume: state.resume,
           applications: state.applications,
-          aiSlots: state.aiSlots,
           jobApiKeys: state.jobApiKeys,
           jobDescription: state.jobDescription,
         };

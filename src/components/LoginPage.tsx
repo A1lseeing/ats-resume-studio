@@ -8,7 +8,6 @@ import {
   Eye,
   EyeOff,
   FileSpreadsheet,
-  KeyRound,
   Lock,
   LogIn,
   LogOut,
@@ -47,7 +46,6 @@ export const LoginPage: React.FC = () => {
     currentUser,
     savedResumes,
     applications,
-    aiSlots,
     isEmailRegistered,
     signIn,
     signUp,
@@ -171,8 +169,6 @@ export const LoginPage: React.FC = () => {
     setFeedback({ ok: res.ok, text: res.message });
     e.target.value = '';
   };
-
-  const armedAiCount = aiSlots.filter((s) => s.enabled && (s.provider === 'ollama' || s.apiKey.trim().length > 0)).length;
 
   return (
     <div className="relative mx-auto max-w-5xl space-y-6 py-4 animate-layer-enter">
@@ -502,15 +498,7 @@ export const LoginPage: React.FC = () => {
               </form>
             )}
 
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-white/60 pt-4">
-              <MagneticButton
-                type="button"
-                strength={0.22}
-                onClick={() => setActiveLayer('builder')}
-                className="studio-btn border border-white/80 bg-white/65 px-3.5 py-1.5 text-xs text-slate-700 hover:bg-white/90"
-              >
-                Preview Studio as Guest
-              </MagneticButton>
+            <div className="mt-5 flex flex-wrap items-center justify-end gap-2 border-t border-white/60 pt-4">
               <MagneticButton
                 type="button"
                 strength={0.22}
@@ -556,7 +544,7 @@ export const LoginPage: React.FC = () => {
                 Zero-Server Privacy
               </h3>
               <p className="text-xs leading-relaxed text-slate-600">
-                Your account data, saved CVs, saved jobs, and free-tier AI keys remain strictly inside your browser per verified account. Export a backup file anytime to carry your workspace to another computer.
+                Your account data, saved CVs, saved jobs, and career roadmaps remain strictly inside your browser per verified account. Export a backup file anytime to carry your workspace to another computer.
               </p>
             </MagneticGlassCard>
           </div>
@@ -648,20 +636,34 @@ export const LoginPage: React.FC = () => {
               </MagneticButton>
             </div>
 
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
+              <MagneticButton
+                type="button"
+                onClick={() => setActiveLayer('builder')}
+                className="studio-btn border border-white/80 bg-white/65 px-3 py-2 text-xs text-slate-700"
+              >
+                Open Studio
+              </MagneticButton>
+              <MagneticButton
+                type="button"
+                onClick={() => setActiveLayer('tailor')}
+                className="studio-btn border border-white/80 bg-white/65 px-3 py-2 text-xs text-slate-700"
+              >
+                JD Tailor
+              </MagneticButton>
+              <MagneticButton
+                type="button"
+                onClick={() => setActiveLayer('guide')}
+                className="studio-btn border border-white/80 bg-white/65 px-3 py-2 text-xs text-slate-700"
+              >
+                Career Guide
+              </MagneticButton>
               <MagneticButton
                 type="button"
                 onClick={() => setActiveLayer('jobs')}
                 className="studio-btn border border-white/80 bg-white/65 px-3 py-2 text-xs text-slate-700"
               >
                 <BookmarkCheck className="h-3.5 w-3.5 text-teal-600" /> {applications.length} Saved Jobs
-              </MagneticButton>
-              <MagneticButton
-                type="button"
-                onClick={() => setActiveLayer('ai-vault')}
-                className="studio-btn border border-white/80 bg-white/65 px-3 py-2 text-xs text-slate-700"
-              >
-                <KeyRound className="h-3.5 w-3.5 text-amber-600" /> {armedAiCount} AI Keys
               </MagneticButton>
             </div>
           </div>

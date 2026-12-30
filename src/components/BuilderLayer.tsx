@@ -151,7 +151,7 @@ export const BuilderLayer: React.FC = () => {
           draft.experience[expIdx].bullets[bulletIdx] = res.data.rewritten;
         }
       });
-      showToast(`Bullet refined via ${res.usedSlotLabel}: ${res.data.reason}`);
+      showToast(`Bullet refined: ${res.data.reason}`);
     } finally {
       setImprovingBulletKey(null);
     }
@@ -847,7 +847,7 @@ export const BuilderLayer: React.FC = () => {
                           />
                           <button
                             type="button"
-                            title="Refine Bullet (AI Failover / Offline Rules)"
+                            title="Refine Bullet with Smart Writing Assistant"
                             disabled={improvingBulletKey === `${idx}-${bIdx}` || !b.trim()}
                             onClick={() => handleImproveBullet(idx, bIdx, b)}
                             className="studio-btn shrink-0 border border-amber-200 bg-amber-50 p-2 text-amber-700 hover:bg-amber-100"
@@ -1504,7 +1504,7 @@ export const BuilderLayer: React.FC = () => {
                           d.coverLetter.subject = res.data.subject;
                           d.coverLetter.body = res.data.body;
                         });
-                        showToast(`Cover page drafted via ${res.usedSlotLabel}`);
+                        showToast('Cover page drafted from your resume and JD.');
                       } finally {
                         setDraftingCover(false);
                       }

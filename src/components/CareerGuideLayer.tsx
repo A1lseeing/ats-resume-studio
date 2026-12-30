@@ -57,7 +57,6 @@ export const CareerGuideLayer: React.FC = () => {
 
   const [loading, setLoading] = useState(false);
   const [guidance, setGuidance] = useState<CareerGuidanceResult | null>(null);
-  const [usedModelMeta, setUsedModelMeta] = useState<string>('');
   const [matchedJobs, setMatchedJobs] = useState<JobListing[]>([]);
   const [selectedJob, setSelectedJob] = useState<JobListing | null>(null);
 
@@ -84,10 +83,10 @@ export const CareerGuideLayer: React.FC = () => {
             </MagneticButton>
             <MagneticButton
               type="button"
-              onClick={() => setActiveLayer('jobs')}
+              onClick={() => setActiveLayer('home')}
               className="studio-btn border border-slate-200 bg-white/70 px-4 py-2.5 text-xs text-slate-700"
             >
-              Browse Job Board
+              Back to Home
             </MagneticButton>
           </div>
         </MagneticGlassCard>
@@ -106,7 +105,6 @@ export const CareerGuideLayer: React.FC = () => {
         onSlotUpdate: updateAISlot,
       });
       setGuidance(guideRes.data);
-      setUsedModelMeta(`${guideRes.usedSlotLabel} (${guideRes.usedModel})`);
       pushTelemetry(guideRes.telemetry);
 
       // Build search query from top recommended path + user skills
@@ -300,7 +298,6 @@ export const CareerGuideLayer: React.FC = () => {
               <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900">
                 <Lightbulb className="h-4 w-4 text-amber-600" /> Recommended Career Roadmap
               </h3>
-              <span className="font-mono-tech text-[11px] text-slate-500">Engine: {usedModelMeta}</span>
             </div>
             <p className="text-xs leading-relaxed text-slate-700">{guidance.summaryAdvice}</p>
 

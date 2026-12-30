@@ -35,12 +35,6 @@ export const TailorLayer: React.FC = () => {
   } = useAppStore();
 
   const [loading, setLoading] = useState(false);
-  const [lastRunMeta, setLastRunMeta] = useState<{
-    provider: string;
-    model: string;
-    attempts: number;
-    fallbackUsed: boolean;
-  } | null>(null);
 
   const analysis = useMemo(() => computeAtsAnalysis(resume, jobDescription), [resume, jobDescription]);
 
@@ -67,10 +61,10 @@ export const TailorLayer: React.FC = () => {
             </MagneticButton>
             <MagneticButton
               type="button"
-              onClick={() => setActiveLayer('builder')}
+              onClick={() => setActiveLayer('home')}
               className="studio-btn border border-white/85 bg-white/70 px-4 py-2.5 text-xs text-slate-700"
             >
-              Back to Studio Preview
+              Back to Home
             </MagneticButton>
           </div>
         </MagneticGlassCard>
@@ -90,12 +84,6 @@ export const TailorLayer: React.FC = () => {
       });
       setSuggestions(res.data);
       pushTelemetry(res.telemetry);
-      setLastRunMeta({
-        provider: res.usedSlotLabel,
-        model: res.usedModel,
-        attempts: res.attempts,
-        fallbackUsed: res.fallbackUsed,
-      });
     } finally {
       setLoading(false);
     }
@@ -347,12 +335,6 @@ export const TailorLayer: React.FC = () => {
                 <h3 className="flex items-center gap-1.5 text-sm font-bold text-slate-900">
                   <Sparkles className="h-4 w-4 text-teal-600" /> AI Diff Tailoring Proposals
                 </h3>
-                {lastRunMeta && (
-                  <div className="mt-0.5 font-mono-tech text-[10px] text-slate-500">
-                    Served by <strong>{lastRunMeta.provider}</strong> ({lastRunMeta.model}) • Attempts: {lastRunMeta.attempts}
-                    {lastRunMeta.fallbackUsed ? ' • FAILOVER ACTIVE' : ''}
-                  </div>
-                )}
               </div>
               {suggestions.some((s) => s.status === 'pending' && s.grounded) && (
                 <button
