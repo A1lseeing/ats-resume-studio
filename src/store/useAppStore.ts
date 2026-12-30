@@ -152,6 +152,7 @@ interface AppState {
   isEmailRegistered: (email: string) => boolean;
   signUp: (params: { name: string; email: string; password: string }) => { ok: boolean; message: string };
   signIn: (params: { email: string; password: string }) => { ok: boolean; message: string };
+  resetPassword: (params: { email: string; newPassword: string }) => { ok: boolean; message: string };
   signOut: () => void;
   saveCurrentResumeAs: (title: string) => boolean;
   loadSavedResume: (id: string) => void;
@@ -528,6 +529,22 @@ export const useAppStore = create<AppState>((set, get) => ({
       jobDescription: found.jobDescription ?? get().jobDescription,
     });
     return { ok: true, message: `Signed in as ${found.name}.` };
+  },
+
+  resetPassword: ({ email, newPassword }) => {
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail.includes('@') || newPassword.length < 4) {
+      return { ok: false, message: 'Enter a valid email and a new password (min 4 characters).' };
+    }
+    const users = loadUsersMap();
+    const found = Object.values(users).find((u) => u.email.toLowerCase() === cleanEmail);
+    if (!found) {
+      return { ok: false, message: 'No account found with this email on this browser.' };
+    }
+    found.passwordHash = hashPasswordSync(newPassword);
+    users[found.id] = found;
+    saveUsersMap(users);
+    return { ok: true, message: 'Password updated successfully. You can now sign in with your new password.' };
   },
 
   signOut: () => {

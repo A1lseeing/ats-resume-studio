@@ -8,6 +8,7 @@ import {
   Eye,
   EyeOff,
   FileSpreadsheet,
+  KeyRound,
   Lock,
   LogIn,
   LogOut,
@@ -41,6 +42,13 @@ interface PendingVerification {
   sentVia: 'emailjs' | 'local-fallback';
 }
 
+interface PendingPasswordReset {
+  email: string;
+  expectedCode: string;
+  expiresAt: number;
+  sentVia: 'emailjs' | 'local-fallback';
+}
+
 export const LoginPage: React.FC = () => {
   const {
     currentUser,
@@ -49,6 +57,7 @@ export const LoginPage: React.FC = () => {
     isEmailRegistered,
     signIn,
     signUp,
+    resetPassword,
     signOut,
     saveCurrentResumeAs,
     loadSavedResume,
@@ -58,14 +67,16 @@ export const LoginPage: React.FC = () => {
     setActiveLayer,
   } = useAppStore();
 
-  const [mode, setMode] = useState<'signin' | 'signup'>('signin');
+  const [mode, setMode] = useState<'signin' | 'signup' | 'forgot'>('signin');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
   const [showPass, setShowPass] = useState(false);
 
   // Email verification step state
   const [pendingVerify, setPendingVerify] = useState<PendingVerification | null>(null);
+  const [pendingReset, setPendingReset] = useState<PendingPasswordReset | null>(null);
   const [codeInput, setCodeInput] = useState('');
   const [sendingCode, setSendingCode] = useState(false);
   const [showEmailSettings, setShowEmailSettings] = useState(false);
@@ -149,6 +160,70 @@ export const LoginPage: React.FC = () => {
     }
   };
 
+  const handleSendResetCode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail.includes('@')) {
+      setFeedback({ ok: false, text: 'Enter the email address associated with your folioAI account.' });
+      return;
+    }
+    if (!isEmailRegistered(cleanEmail)) {
+      setFeedback({ ok: false, text: 'No folioAI account was found for that email on this browser.' });
+      return;
+    }
+
+    setSendingCode(true);
+    setFeedback(null);
+    try {
+      const res = await sendEmailVerificationCode({
+        toEmail: cleanEmail,
+        toName: 'folioAI Member',
+        config: emailJsCfg,
+      });
+
+      setPendingReset({
+        email: cleanEmail,
+        expectedCode: res.code,
+        expiresAt: Date.now() + 10 * 60 * 1000,
+        sentVia: res.sentVia,
+      });
+      setCodeInput('');
+      setNewPassword('');
+      setFeedback({
+        ok: res.ok,
+        text:
+          res.sentVia === 'emailjs'
+            ? res.message
+            : `${res.message} Demo reset code: ${res.code}`,
+      });
+    } finally {
+      setSendingCode(false);
+    }
+  };
+
+  const handleVerifyAndResetPassword = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!pendingReset) return;
+    if (Date.now() > pendingReset.expiresAt) {
+      setFeedback({ ok: false, text: 'Reset code expired. Please request a new code.' });
+      return;
+    }
+    if (codeInput.trim() !== pendingReset.expectedCode) {
+      setFeedback({ ok: false, text: 'Incorrect 6-digit verification code. Please check and try again.' });
+      return;
+    }
+
+    const res = resetPassword({ email: pendingReset.email, newPassword });
+    setFeedback({ ok: res.ok, text: res.message });
+    if (res.ok) {
+      setPendingReset(null);
+      setCodeInput('');
+      setNewPassword('');
+      setPassword('');
+      setMode('signin');
+    }
+  };
+
   const handleExportBackup = () => {
     const content = exportAccountBundle();
     const blob = new Blob([content], { type: 'application/json' });
@@ -193,17 +268,23 @@ export const LoginPage: React.FC = () => {
                 <h2 className="text-xl font-extrabold tracking-tight text-slate-900">
                   {mode === 'signin'
                     ? 'Sign In to folioAI'
-                    : pendingVerify
-                      ? 'Verify Your Email Address'
-                      : 'Create Your folioAI Account'}
+                    : mode === 'forgot'
+                      ? 'Reset Your Password'
+                      : pendingVerify
+                        ? 'Verify Your Email Address'
+                        : 'Create Your folioAI Account'}
                 </h2>
                 <p className="mt-1 text-xs text-slate-600">
-                  Sign in to unlock CV saving, job saving, and AI resume tailoring.
+                  {mode === 'forgot'
+                    ? 'Verify your email with a 6-digit code to set a new password.'
+                    : 'Sign in to unlock CV saving, job saving, and AI resume tailoring.'}
                 </p>
               </div>
               <div className="animate-float-slow flex h-11 w-11 items-center justify-center rounded-2xl border border-white/80 bg-teal-500/15 text-teal-700 backdrop-blur-xs">
                 {mode === 'signin' ? (
                   <LogIn className="h-5 w-5" />
+                ) : mode === 'forgot' ? (
+                  <KeyRound className="h-5 w-5" />
                 ) : pendingVerify ? (
                   <MailCheck className="h-5 w-5" />
                 ) : (
@@ -212,7 +293,7 @@ export const LoginPage: React.FC = () => {
               </div>
             </div>
 
-            {!pendingVerify && (
+            {!pendingVerify && mode !== 'forgot' && (
               <div className="mb-5 grid grid-cols-2 rounded-xl border border-white/70 bg-white/50 p-1 backdrop-blur-xs">
                 <button
                   type="button"
@@ -259,7 +340,20 @@ export const LoginPage: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">Password</label>
+                  <div className="mb-1 flex items-center justify-between">
+                    <label className="block text-xs font-semibold text-slate-700">Password</label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMode('forgot');
+                        setPendingReset(null);
+                        setFeedback(null);
+                      }}
+                      className="text-xs font-semibold text-teal-700 hover:underline"
+                    >
+                      Forgot password?
+                    </button>
+                  </div>
                   <div className="relative">
                     <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                     <input
@@ -301,6 +395,151 @@ export const LoginPage: React.FC = () => {
                   <ArrowRight className="arrow-icon h-4 w-4" />
                 </MagneticButton>
               </form>
+            ) : mode === 'forgot' ? (
+              !pendingReset ? (
+                <form onSubmit={handleSendResetCode} className="space-y-4 animate-modal-enter">
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">Registered Email Address</label>
+                    <div className="relative">
+                      <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                      <input
+                        type="email"
+                        className="studio-input pl-9"
+                        placeholder="you@domain.com"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  {feedback && (
+                    <div
+                      className={`animate-modal-enter rounded-xl border px-3.5 py-2.5 text-xs font-semibold backdrop-blur-xs ${
+                        feedback.ok
+                          ? 'border-emerald-200/80 bg-emerald-50/80 text-emerald-800'
+                          : 'border-rose-200/80 bg-rose-50/80 text-rose-800'
+                      }`}
+                    >
+                      {feedback.text}
+                    </div>
+                  )}
+
+                  <MagneticButton
+                    type="submit"
+                    disabled={sendingCode}
+                    strength={0.18}
+                    className="studio-btn btn-sheen btn-arrow-slide w-full bg-gradient-to-r from-[#0f766e] to-[#0369a1] py-3 text-sm font-bold text-white shadow-md"
+                  >
+                    <MailCheck className="h-4 w-4" />
+                    <span>{sendingCode ? 'Sending Reset Code...' : 'Send Password Reset Code'}</span>
+                    <ArrowRight className="arrow-icon h-4 w-4" />
+                  </MagneticButton>
+
+                  <div className="pt-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMode('signin');
+                        setPendingReset(null);
+                        setFeedback(null);
+                      }}
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-slate-900"
+                    >
+                      <ArrowLeft className="h-3.5 w-3.5" /> Back to Sign In
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <form onSubmit={handleVerifyAndResetPassword} className="space-y-4 animate-modal-enter">
+                  <div className="studio-panel p-3.5 text-xs text-slate-700">
+                    Reset code sent for <strong>{pendingReset.email}</strong>.
+                    {pendingReset.sentVia === 'local-fallback' && (
+                      <div className="mt-1.5 rounded-lg bg-teal-50 px-2.5 py-1.5 font-mono-tech font-bold text-teal-800">
+                        Local Reset Code: {pendingReset.expectedCode}
+                      </div>
+                    )}
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">6-Digit Verification Code</label>
+                    <input
+                      className="studio-input text-center font-mono-tech text-lg font-extrabold tracking-[0.35em]"
+                      placeholder="000000"
+                      maxLength={6}
+                      value={codeInput}
+                      onChange={(e) => setCodeInput(e.target.value.replace(/\D/g, ''))}
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">New Password</label>
+                    <div className="relative">
+                      <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                      <input
+                        type={showPass ? 'text' : 'password'}
+                        className="studio-input pl-9 pr-10"
+                        placeholder="Minimum 4 characters"
+                        value={newPassword}
+                        onChange={(e) => setNewPassword(e.target.value)}
+                        required
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPass((v) => !v)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 transition hover:text-slate-700"
+                      >
+                        {showPass ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                      </button>
+                    </div>
+                  </div>
+
+                  {feedback && (
+                    <div
+                      className={`rounded-xl border px-3.5 py-2.5 text-xs font-semibold ${
+                        feedback.ok
+                          ? 'border-emerald-200/80 bg-emerald-50/80 text-emerald-800'
+                          : 'border-rose-200/80 bg-rose-50/80 text-rose-800'
+                      }`}
+                    >
+                      {feedback.text}
+                    </div>
+                  )}
+
+                  <MagneticButton
+                    type="submit"
+                    strength={0.18}
+                    className="studio-btn btn-sheen btn-arrow-slide w-full bg-gradient-to-r from-emerald-600 to-teal-600 py-3 text-sm font-bold text-white shadow-md"
+                  >
+                    <CheckCircle2 className="h-4 w-4" />
+                    <span>Verify &amp; Reset Password</span>
+                    <ArrowRight className="arrow-icon h-4 w-4" />
+                  </MagneticButton>
+
+                  <div className="flex items-center justify-between pt-1 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMode('signin');
+                        setPendingReset(null);
+                        setFeedback(null);
+                      }}
+                      className="inline-flex items-center gap-1 font-semibold text-slate-600 hover:text-slate-900"
+                    >
+                      <ArrowLeft className="h-3.5 w-3.5" /> Back to Sign In
+                    </button>
+                    <button
+                      type="button"
+                      disabled={sendingCode}
+                      onClick={handleSendResetCode}
+                      className="inline-flex items-center gap-1 font-semibold text-teal-700 hover:underline"
+                    >
+                      <RefreshCw className={`h-3.5 w-3.5 ${sendingCode ? 'animate-spin' : ''}`} /> Resend Code
+                    </button>
+                  </div>
+                </form>
+              )
             ) : !pendingVerify ? (
               <form onSubmit={handleSendCode} className="space-y-4">
                 <div className="animate-modal-enter">
@@ -497,17 +736,6 @@ export const LoginPage: React.FC = () => {
                 </div>
               </form>
             )}
-
-            <div className="mt-5 flex flex-wrap items-center justify-end gap-2 border-t border-white/60 pt-4">
-              <MagneticButton
-                type="button"
-                strength={0.22}
-                onClick={() => backupInputRef.current?.click()}
-                className="studio-btn border border-white/80 bg-white/55 px-3.5 py-1.5 text-xs text-slate-700 hover:bg-white/90"
-              >
-                <Upload className="h-3.5 w-3.5" /> Restore Backup
-              </MagneticButton>
-            </div>
           </MagneticGlassCard>
 
           {/* Right: What Logging In Unlocks */}
