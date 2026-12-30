@@ -58,7 +58,7 @@ export const App: React.FC = () => {
     <div data-theme={theme} className="themed-ui min-h-screen transition-colors duration-300">
       {/* Frosted Translucent Glass Sticky Header */}
       <header className="no-print studio-header sticky top-0 z-40">
-        <div className="mx-auto flex max-w-[1640px] flex-wrap items-center justify-between gap-3 px-4 py-3">
+        <div className="mx-auto flex max-w-[1760px] flex-wrap items-center justify-between gap-3 px-4 py-3">
           <button
             type="button"
             onClick={() => setActiveLayer('home')}
@@ -165,7 +165,7 @@ export const App: React.FC = () => {
       </header>
 
       {/* Main Workspace */}
-      <main className="mx-auto max-w-[1640px] p-4 sm:p-5 print:max-w-none print:p-0">
+      <main className="mx-auto max-w-[1760px] p-4 sm:p-5 print:max-w-none print:p-0">
         {renderBody()}
 
         {currentUser && activeLayer !== 'builder' && (

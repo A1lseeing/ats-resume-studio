@@ -63,7 +63,7 @@ export const BuilderLayer: React.FC = () => {
   } = useAppStore();
 
   const [tab, setTab] = useState<EditorTab>('identity');
-  const [previewScale, setPreviewScale] = useState(0.58);
+  const [previewScale, setPreviewScale] = useState(0.62);
   const [showToolbarGuide, setShowToolbarGuide] = useState(false);
   const [cropSrc, setCropSrc] = useState<string | null>(null);
   const [statusBanner, setStatusBanner] = useState<string | null>(null);
@@ -347,10 +347,10 @@ export const BuilderLayer: React.FC = () => {
         </div>
       )}
 
-      {/* Split-Pane Studio — generous editor scale on the left + crisp preview on the right */}
-      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[1.45fr_0.85fr]">
-        {/* Left Editor Panel */}
-        <div className="no-print studio-card p-5 sm:p-6">
+      {/* Split-Pane Studio — 60% Builder (left) / 40% Live Preview (right) */}
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        {/* Left Editor Panel (60% width, generous vertical height) */}
+        <div className="no-print studio-card min-h-[calc(100vh-11rem)] p-5 sm:p-6">
           <div className="mb-5 flex flex-wrap gap-1.5 rounded-xl bg-slate-100 p-1.5">
             {tabs.map((t) => {
               const active = tab === t.id;
@@ -1896,9 +1896,9 @@ export const BuilderLayer: React.FC = () => {
           </div>
         </div>
 
-        {/* Right Live A4/Letter Preview */}
-        <div className="xl:sticky xl:top-24">
-          <div className="no-print studio-card mb-2.5 flex items-center justify-between px-4 py-2">
+        {/* Right Live A4/Letter Preview (40% width) */}
+        <div className="flex flex-col lg:sticky lg:top-20 lg:h-[calc(100vh-6.25rem)]">
+          <div className="no-print studio-card mb-2.5 flex shrink-0 items-center justify-between px-4 py-2">
             <div className="flex items-center gap-2">
               <span className="text-xs font-bold text-slate-800">Live {resume.design.pageFormat} Preview</span>
               <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
@@ -1926,12 +1926,13 @@ export const BuilderLayer: React.FC = () => {
             </div>
           </div>
 
-          <div className="overflow-auto rounded-2xl border border-slate-200 bg-slate-200/70 p-4 print:border-0 print:bg-white print:p-0">
+          <div className="flex-1 overflow-auto rounded-2xl border border-slate-200 bg-slate-200/70 p-4 print:overflow-visible print:border-0 print:bg-white print:p-0">
             <div
               className="print-only-sheet origin-top-left transition-transform duration-200"
               style={{
                 transform: `scale(${previewScale})`,
                 width: resume.design.pageFormat === 'A4' ? '210mm' : '215.9mm',
+                marginRight: `calc((${previewScale} - 1) * ${resume.design.pageFormat === 'A4' ? '210mm' : '215.9mm'})`,
                 marginBottom: `calc((${previewScale} - 1) * 297mm)`,
               }}
             >
